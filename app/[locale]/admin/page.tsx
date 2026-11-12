@@ -97,10 +97,10 @@ export default function AdminDashboard() {
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-950">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-400">Loading...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
         </div>
       </div>
     );
@@ -111,15 +111,15 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 p-8">
+    <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <Shield className="w-8 h-8 text-blue-500" />
-            <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+            <Shield className="w-8 h-8 text-blue-600" />
+            <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
           </div>
-          <p className="text-gray-400">Manage city manager approvals</p>
+          <p className="text-gray-600">Manage city manager approvals</p>
         </div>
 
         {/* Filter Tabs */}
@@ -127,7 +127,9 @@ export default function AdminDashboard() {
           <Button
             onClick={() => setFilter('pending')}
             variant={filter === 'pending' ? 'default' : 'outline'}
-            className="flex items-center gap-2"
+            className={`flex items-center gap-2 ${
+              filter === 'pending' ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-100'
+            }`}
           >
             <Clock className="w-4 h-4" />
             Pending
@@ -135,7 +137,9 @@ export default function AdminDashboard() {
           <Button
             onClick={() => setFilter('approved')}
             variant={filter === 'approved' ? 'default' : 'outline'}
-            className="flex items-center gap-2"
+            className={`flex items-center gap-2 ${
+              filter === 'approved' ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-100'
+            }`}
           >
             <UserCheck className="w-4 h-4" />
             Approved
@@ -143,7 +147,9 @@ export default function AdminDashboard() {
           <Button
             onClick={() => setFilter('all')}
             variant={filter === 'all' ? 'default' : 'outline'}
-            className="flex items-center gap-2"
+            className={`flex items-center gap-2 ${
+              filter === 'all' ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-100'
+            }`}
           >
             <UserIcon className="w-4 h-4" />
             All
@@ -152,23 +158,23 @@ export default function AdminDashboard() {
 
         {/* Managers List */}
         {managers.length === 0 ? (
-          <Card className="p-12 text-center bg-gray-900 border-gray-800">
-            <AlertCircle className="w-12 h-12 text-gray-500 mx-auto mb-4" />
-            <p className="text-gray-400">No managers found</p>
+          <Card className="p-12 text-center bg-white border-gray-200 shadow-sm">
+            <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+            <p className="text-gray-600">No managers found</p>
           </Card>
         ) : (
           <div className="grid gap-4">
             {managers.map((manager) => (
-              <Card key={manager._id} className="p-6 bg-gray-900 border-gray-800">
+              <Card key={manager._id} className="p-6 bg-white border-gray-200 shadow-sm hover:shadow transition-shadow">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="w-12 h-12 bg-blue-500/20 rounded-full flex items-center justify-center">
-                        <UserIcon className="w-6 h-6 text-blue-500" />
+                      <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center">
+                        <UserIcon className="w-6 h-6 text-blue-600" />
                       </div>
                       <div>
-                        <h3 className="text-xl font-semibold">{manager.name}</h3>
-                        <div className="flex items-center gap-2 text-gray-400">
+                        <h3 className="text-xl font-semibold text-gray-900">{manager.name}</h3>
+                        <div className="flex items-center gap-2 text-gray-600">
                           <Mail className="w-4 h-4" />
                           <span>{manager.email}</span>
                         </div>
@@ -194,7 +200,7 @@ export default function AdminDashboard() {
                       <Button
                         onClick={() => handleApprove(manager._id)}
                         disabled={actionLoading === manager._id}
-                        className="bg-green-600 hover:bg-green-700"
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white"
                       >
                         <UserCheck className="w-4 h-4 mr-2" />
                         Approve
