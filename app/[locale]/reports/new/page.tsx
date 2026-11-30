@@ -90,7 +90,7 @@ export default function NewReportPage() {
     address: '',
     area: '',
     landmark: '',
-    priority: 'low',
+    priority: 'medium',
     location: {
       coordinates: [0, 0] as [number, number],
     },
@@ -556,22 +556,19 @@ export default function NewReportPage() {
                   </div>
                 </div>
 
-                {/* Priority */}
+                {/* Priority (System Auto-Triage based on Hazard Level & Community Upvotes) */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="priority" className="text-xs font-medium text-foreground">
-                    {t('priorityLabel')}
+                  <Label className="text-xs font-medium text-foreground flex items-center justify-between">
+                    <span>Priority</span>
+                    <span className="text-[10px] text-primary font-medium">Municipal Dynamic Triage</span>
                   </Label>
-                  <Select
-                    id="priority"
-                    value={formData.priority}
-                    onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                    className="h-10 text-sm"
-                  >
-                    <option value="low">{t('priorityLow')}</option>
-                    <option value="medium">{t('priorityMedium')}</option>
-                    <option value="high">{t('priorityHigh')}</option>
-                    <option value="urgent">{t('priorityUrgent')}</option>
-                  </Select>
+                  <div className="h-10 px-3 rounded-lg border border-border/80 bg-secondary/40 flex items-center justify-between text-xs text-muted-foreground">
+                    <span className="font-semibold text-foreground flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-blue-500" />
+                      Standard Triage (Medium)
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">Auto-escalates via Upvotes</span>
+                  </div>
                 </div>
               </div>
 

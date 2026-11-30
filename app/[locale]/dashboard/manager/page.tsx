@@ -13,6 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import IssueProgressBar from '@/components/IssueProgressBar';
 import StatusUpdateModal from '@/components/StatusUpdateModal';
+import SLABadge from '@/components/SLABadge';
 import {
   BarChart3, Clock, TrendingUp, CheckCircle,
   RotateCcw, Filter, MapPin, User, ThumbsUp,
@@ -1024,8 +1025,15 @@ export default function ManagerDashboard() {
                             <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                               {report.address}
                             </p>
-                            <div className="mt-2 w-36 sm:w-44">
-                              <IssueProgressBar status={report.status} showLabels={false} size="sm" />
+                            <div className="mt-2 flex items-center gap-1.5 flex-wrap">
+                              <div className="w-28 sm:w-36">
+                                <IssueProgressBar status={report.status} showLabels={false} size="sm" />
+                              </div>
+                              <SLABadge
+                                category={(report as any).category || (report.categoryId as any)?.name}
+                                createdAt={report.createdAt}
+                                status={report.status}
+                              />
                             </div>
                           </td>
 
@@ -1211,9 +1219,16 @@ export default function ManagerDashboard() {
                         </div>
                       </div>
 
-                      {/* Progress Bar */}
-                      <div className="w-full">
+                      {/* Progress Bar & SLA */}
+                      <div className="w-full space-y-1">
                         <IssueProgressBar status={report.status} showLabels={false} size="sm" />
+                        <div className="pt-0.5">
+                          <SLABadge
+                            category={(report as any).category || (report.categoryId as any)?.name}
+                            createdAt={report.createdAt}
+                            status={report.status}
+                          />
+                        </div>
                       </div>
 
                       {/* Details Row: Area, Priority, Reporter, Votes */}

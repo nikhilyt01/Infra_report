@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import StatusUpdateModal from '@/components/StatusUpdateModal';
 import IssueProgressBar from '@/components/IssueProgressBar';
+import SLABadge from '@/components/SLABadge';
 import {
   ClipboardCheck, MapPin, Navigation, Camera, Clock,
   CheckCircle2, AlertCircle, RotateCcw, Wrench, ShieldAlert,
@@ -478,6 +479,9 @@ export default function SupervisorDashboardPage() {
                           <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-secondary text-muted-foreground border border-border/60">
                             {report.category}
                           </span>
+
+                          {/* Charter SLA Badge */}
+                          <SLABadge category={report.category} createdAt={report.createdAt} status={report.status} />
                         </div>
 
                         <h3 className="font-bold text-sm text-foreground line-clamp-1 hover:text-primary transition-colors">

@@ -41,8 +41,28 @@ export function validateStatusTransition(
   const { note, reason, resolutionImages, userRole } = options;
   const explanation = (reason || note || '').trim();
 
-  // Rule: Terminal states (resolved, rejected, closed) can ONLY be reopened by an admin with a logged reason
+  // Rule: Terminal states (resolved, rejected, closed)
   if (isTerminalStatus(fromStatus)) {
+    // ── CITIZEN CLOSURE / DISPUTE EXCEPTION ──
+    // When a report is 'resolved', the citizen who filed it (or user) has the democratic right to:
+    // (a) Confirm resolution -> 'closed'
+    // (b) Dispute incomplete/shoddy resolution -> 'in_progress' with a required dispute note
+    if (fromStatus === 'resolved' && toStatus === 'closed') {
+      return { valid: true };
+    }
+
+    if (fromStatus === 'resolved' && toStatus === 'in_progress' && (options as any).isCitizenDispute) {
+      if (!explanation || explanation.length < 5) {
+        return {
+          valid: false,
+          statusCode: 400,
+          error: 'Please provide a feedback note explaining why the repair is incomplete or unsatisfactory.',
+        };
+      }
+      return { valid: true, isReopen: true };
+    }
+
+    // Standard admin reopen check for other terminal statuses or roles
     if (userRole !== 'admin') {
       return {
         valid: false,

@@ -8,6 +8,7 @@ import Navbar from '@/components/Navbar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import SLABadge from '@/components/SLABadge';
 import {
   FileText,
   MapPin,
@@ -289,7 +290,8 @@ export default function MyReportsPage() {
                                 <h3 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors truncate">
                                   {report.title}
                                 </h3>
-                                <div className="flex items-center gap-1.5 shrink-0">
+                                <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                  <SLABadge category={report.category} createdAt={report.createdAt} status={report.status} />
                                   <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${priorityBadges[report.priority] || priorityBadges.medium}`}>
                                     {report.priority.toUpperCase()}
                                   </span>
@@ -324,6 +326,18 @@ export default function MyReportsPage() {
                                 <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2 italic">
                                   &ldquo;{report.latestStatusNote}&rdquo;
                                 </p>
+                              )}
+
+                              {/* Citizen Verification Prompt Banner */}
+                              {report.status === 'resolved' && (
+                                <div className="mt-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                    🎉 Work marked resolved by municipal team! Please inspect and approve closure.
+                                  </span>
+                                  <span className="text-[10px] font-bold text-primary underline shrink-0">
+                                    Review & Close →
+                                  </span>
+                                </div>
                               )}
 
                               {/* Resolved badge with thumbnail */}

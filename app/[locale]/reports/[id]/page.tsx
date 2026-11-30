@@ -10,6 +10,7 @@ import IssueProgressBar from '@/components/IssueProgressBar';
 import StatusUpdateModal from '@/components/StatusUpdateModal';
 import StatusTimeline, { HistoryEntry } from '@/components/StatusTimeline';
 import BeforeAfterComparison from '@/components/BeforeAfterComparison';
+import SLABadge from '@/components/SLABadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import 'leaflet/dist/leaflet.css';
@@ -18,7 +19,8 @@ import {
   Droplets, Trash2, Milestone, Trees, Bus, Zap, Wrench,
   Camera, Calendar, User, UserCog, Mail, MapPin, Navigation, Globe,
   Satellite, ArrowLeft, ThumbsUp, Clock, Check, Loader2,
-  AlertCircle, ShieldAlert, TrendingUp, RotateCcw, History, Download
+  AlertCircle, ShieldAlert, TrendingUp, RotateCcw, History, Download,
+  AlertTriangle, CheckCircle2, MessageSquare, X
 } from 'lucide-react';
 
 interface Report {
@@ -193,6 +195,81 @@ export default function ReportDetailPage() {
 
   // Can the current user see the lifecycle controls card at all?
   const canSeeControls = isManagerOrAdmin || (isSupervisor && user?.isApproved);
+
+  // Check if current logged-in user is the citizen who filed this complaint
+  const isReporter = Boolean(
+    user &&
+    report &&
+    (
+      (typeof report.reportedBy === 'object' && String((report.reportedBy as any)._id) === String(user._id)) ||
+      String(report.reportedBy) === String(user._id)
+    )
+  );
+
+  const [showDisputeModal, setShowDisputeModal] = useState(false);
+  const [disputeReason, setDisputeReason] = useState('');
+  const [isCitizenSubmitting, setIsCitizenSubmitting] = useState(false);
+
+  const handleCitizenConfirmClose = async () => {
+    if (!user || !report) return;
+    setIsCitizenSubmitting(true);
+    try {
+      const response = await fetch(`/api/reports/${report._id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'closed',
+          note: 'Citizen confirmed resolution: Repair verified and accepted.',
+        }),
+      });
+      const data = await response.json();
+      if (data.success) {
+        toast.success('Thank you! Issue marked as Closed & Verified.', 'Resolution Verified');
+        setReport(data.data);
+        fetchReportHistory();
+      } else {
+        toast.error(data.error || 'Failed to close ticket');
+      }
+    } catch (e: any) {
+      toast.error(e.message || 'Error updating status');
+    } finally {
+      setIsCitizenSubmitting(false);
+    }
+  };
+
+  const handleCitizenDispute = async () => {
+    if (!user || !report) return;
+    if (!disputeReason.trim() || disputeReason.trim().length < 5) {
+      toast.error('Please provide a note explaining what is incomplete or defective.');
+      return;
+    }
+    setIsCitizenSubmitting(true);
+    try {
+      const response = await fetch(`/api/reports/${report._id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'in_progress',
+          reason: disputeReason.trim(),
+          isCitizenDispute: true,
+        }),
+      });
+      const data = await response.json();
+      if (data.success) {
+        toast.info('Resolution disputed. Ticket reopened and sent back to municipal queue.', 'Ticket Reopened');
+        setReport(data.data);
+        setShowDisputeModal(false);
+        setDisputeReason('');
+        fetchReportHistory();
+      } else {
+        toast.error(data.error || 'Failed to dispute resolution');
+      }
+    } catch (e: any) {
+      toast.error(e.message || 'Error disputing resolution');
+    } finally {
+      setIsCitizenSubmitting(false);
+    }
+  };
 
   const handleApprove = async () => {
     if (!user || !report) return;
@@ -797,6 +874,51 @@ export default function ReportDetailPage() {
                     )}
                   </div>
                 )}
+
+                {/* ── Citizen Resolution Review & Sign-off Panel ── */}
+                {isReporter && report.status === 'resolved' && (
+                  <div className="pt-4 mt-4 border-t border-border/60">
+                    <div className="p-4 rounded-xl border-2 border-emerald-500/40 bg-emerald-500/5 space-y-3 animate-in fade-in">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                            <span>Municipal Repair Completed — Citizen Review Needed</span>
+                          </h4>
+                          <p className="text-[11px] text-muted-foreground leading-relaxed">
+                            The field supervisor submitted resolution evidence. Please inspect the site and confirm if the repair was completed satisfactorily.
+                          </p>
+                        </div>
+                        <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
+                          Citizen Sign-Off
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Button
+                          size="sm"
+                          onClick={handleCitizenConfirmClose}
+                          disabled={isCitizenSubmitting}
+                          className="text-xs h-8 bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5 shadow-xs"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Satisfied — Close Ticket</span>
+                        </Button>
+
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setShowDisputeModal(true)}
+                          disabled={isCitizenSubmitting}
+                          className="text-xs h-8 text-rose-600 hover:bg-rose-500/10 border-rose-500/40 font-bold gap-1.5"
+                        >
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          <span>Dispute / Incomplete Work</span>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -815,6 +937,7 @@ export default function ReportDetailPage() {
                     {getCategoryIcon(report.category)}
                     <span>{report.category}</span>
                   </span>
+                  <SLABadge category={report.category} createdAt={report.createdAt} status={report.status} />
                 </div>
 
                 {/* Title & Description */}
@@ -1144,6 +1267,65 @@ export default function ReportDetailPage() {
             fetchHistory();
           }}
         />
+      )}
+
+      {/* ── Citizen Dispute Modal ── */}
+      {showDisputeModal && report && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-card rounded-2xl border border-border shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between p-4 border-b border-border/60">
+              <div className="flex items-center gap-2 text-rose-600">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h3 className="text-sm font-bold text-foreground">Dispute Resolution</h3>
+              </div>
+              <button
+                onClick={() => setShowDisputeModal(false)}
+                className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3">
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Please explain why the repair is incomplete or unsatisfactory. This ticket will be reopened as <strong className="text-foreground">In Progress</strong> and flagged for priority review by the Municipal Manager.
+              </p>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground">
+                  Citizen Feedback / Reason <span className="text-destructive">*</span>
+                </label>
+                <textarea
+                  rows={3}
+                  value={disputeReason}
+                  onChange={(e) => setDisputeReason(e.target.value)}
+                  placeholder="e.g., Pothole was only filled with loose sand and washed away, or street light still doesn't turn on..."
+                  className="w-full p-2.5 rounded-lg border border-border bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/40"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 p-4 border-t border-border/60">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowDisputeModal(false)}
+                className="text-xs h-8"
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleCitizenDispute}
+                disabled={isCitizenSubmitting || !disputeReason.trim()}
+                className="text-xs h-8 bg-rose-600 hover:bg-rose-700 text-white font-bold gap-1.5"
+              >
+                {isCitizenSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                <span>Submit Dispute & Reopen</span>
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -121,13 +121,34 @@ export async function PATCH(
     const userRole = liveUser.role;
     const userIsApproved = liveUser.isApproved;
 
-    if (userRole !== 'manager' && userRole !== 'admin' && userRole !== 'supervisor') {
+    const { id } = await params;
+    const body = await request.json();
+
+    const report = await Report.findById(id);
+
+    if (!report) {
+      return NextResponse.json(
+        { success: false, error: 'Report not found' },
+        { status: 404 }
+      );
+    }
+
+    // Citizen Resolution Sign-off:
+    // If the original reporter is reviewing a 'resolved' report, allow them to
+    // either Confirm & Close ('closed') or Dispute & Re-open ('in_progress')
+    const isReporter = String(report.reportedBy || '') === String(liveUser._id);
+    const isCitizenFeedbackAction =
+      isReporter &&
+      report.status === 'resolved' &&
+      (body.status === 'closed' || (body.status === 'in_progress' && (body.isCitizenDispute || Boolean(body.reason || body.note))));
+
+    if (!isCitizenFeedbackAction && userRole !== 'manager' && userRole !== 'admin' && userRole !== 'supervisor') {
       return NextResponse.json(
         { success: false, error: 'Only managers, admins, and supervisors can update reports' },
         { status: 403 }
       );
     }
-    if ((userRole === 'manager' || userRole === 'supervisor') && !userIsApproved) {
+    if (!isCitizenFeedbackAction && (userRole === 'manager' || userRole === 'supervisor') && !userIsApproved) {
       return NextResponse.json(
         { success: false, error: `Your ${userRole} account is pending approval` },
         { status: 403 }
@@ -141,18 +162,6 @@ export async function PATCH(
       role: userRole,
       isApproved: userIsApproved,
     };
-
-    const { id } = await params;
-    const body = await request.json();
-
-    const report = await Report.findById(id);
-
-    if (!report) {
-      return NextResponse.json(
-        { success: false, error: 'Report not found' },
-        { status: 404 }
-      );
-    }
 
     // Enforce supervisor permissions: supervisors can only update tickets assigned to them
     if (user.role === 'supervisor') {
@@ -194,7 +203,8 @@ export async function PATCH(
         reason: body.reason,
         resolutionImages: resImages,
         userRole: actorRole,
-      });
+        isCitizenDispute: isCitizenFeedbackAction && body.status === 'in_progress',
+      } as any);
 
       if (!transitionValidation.valid) {
         return NextResponse.json(
@@ -203,11 +213,20 @@ export async function PATCH(
         );
       }
 
-      const noteText = (body.note || body.reason || body.resolutionNote || '').trim();
+      let noteText = (body.note || body.reason || body.resolutionNote || '').trim();
+      if (isCitizenFeedbackAction) {
+        if (body.status === 'closed') {
+          noteText = noteText || 'Citizen verified repair and approved closure.';
+        } else if (body.status === 'in_progress') {
+          noteText = `Citizen disputed resolution: ${noteText || 'Repair reported incomplete or defective.'}`;
+        }
+      }
 
       let actionType: ActionType = 'status_changed';
       if (body.status === 'resolved') {
         actionType = 'resolved';
+      } else if (body.status === 'closed') {
+        actionType = 'closed';
       } else if (transitionValidation.isReopen) {
         actionType = 'reopened';
       }
