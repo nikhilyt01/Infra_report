@@ -22,6 +22,21 @@ function getUserFromToken(request: NextRequest) {
 export async function GET(request: Request) {
   try {
     await connectDB();
+
+    // Try to identify the caller (optional – reports are still public but scoped for managers)
+    let callerUser: any = null;
+    try {
+      const reqAny = request as any;
+      const token =
+        reqAny.cookies?.get?.('auth-token')?.value ||
+        request.headers.get('cookie')?.match(/auth-token=([^;]+)/)?.[1];
+      if (token) {
+        const decoded = jwt.verify(token, JWT_SECRET) as any;
+        callerUser = await User.findById(decoded.userId).select('role managedAreas');
+      }
+    } catch {
+      // Unauthenticated – show all (public read)
+    }
     
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');
@@ -40,6 +55,18 @@ export async function GET(request: Request) {
     if (assignedTo) query.assignedTo = assignedTo;
     if (reportedBy) query.reportedBy = reportedBy;
     if (area) query.area = { $regex: area, $options: 'i' };
+
+    // ── Scope: managers only see reports from their managed areas ──────────
+    if (
+      callerUser &&
+      callerUser.role === 'manager' &&
+      !area && // don't double-filter if the caller already specified an area
+      Array.isArray(callerUser.managedAreas) &&
+      callerUser.managedAreas.length > 0
+    ) {
+      query.area = { $in: callerUser.managedAreas };
+    }
+    // ──────────────────────────────────────────────────────────────────────
     
     const reports = await Report.find(query)
       .populate('reportedBy', 'name email')

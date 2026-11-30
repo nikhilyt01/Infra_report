@@ -51,6 +51,7 @@ export async function GET(request: NextRequest) {
       phone: user.phone,
       avatar: user.avatar,
       managedAreas: user.managedAreas,
+      assignedWards: user.assignedWards,  // ← new: include supervisor's assigned wards
     };
 
     return NextResponse.json({

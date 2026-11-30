@@ -37,6 +37,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search')?.trim();
     const status = searchParams.get('status'); // 'pending', 'approved', 'all'
+    const ward = searchParams.get('ward')?.trim();     // Filter by assigned ward
+    const dept = searchParams.get('department')?.trim(); // Filter by department
 
     const query: any = { role: 'supervisor' };
 
@@ -44,6 +46,16 @@ export async function GET(request: NextRequest) {
       query.isApproved = false;
     } else if (status === 'approved') {
       query.isApproved = true;
+    }
+
+    // Ward-based filter: only supervisors who cover this ward
+    if (ward) {
+      query.assignedWards = ward;
+    }
+
+    // Department-based filter
+    if (dept) {
+      query.department = { $regex: dept, $options: 'i' };
     }
 
     if (search) {
@@ -57,7 +69,7 @@ export async function GET(request: NextRequest) {
     }
 
     const supervisors = await User.find(query)
-      .select('name email role isApproved supervisorCode department createdAt approvedAt approvedBy')
+      .select('name email role isApproved supervisorCode department assignedWards createdAt approvedAt approvedBy')
       .populate('approvedBy', 'name email')
       .sort({ createdAt: -1 });
 

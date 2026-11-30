@@ -12,6 +12,7 @@ export interface IUser {
   phone?: string;
   avatar?: string;
   managedAreas?: string[]; // For manager: array of area/ward IDs they manage
+  assignedWards?: string[]; // For supervisor: ward names assigned by manager during approval (e.g. ["Koramangala", "BTM Layout"])
   department?: string; // For supervisor: department e.g. Roads, Sanitation, Water, Electrical
   supervisorCode?: string; // Unique shareable code for supervisor approval (e.g. SUP-XXXXXX)
   municipalityId?: string; // Reference to Municipality
@@ -69,6 +70,10 @@ const UserSchema = new Schema<IUser>(
       index: true,
     },
     managedAreas: {
+      type: [String],
+      default: [],
+    },
+    assignedWards: {
       type: [String],
       default: [],
     },

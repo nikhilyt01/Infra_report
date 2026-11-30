@@ -67,8 +67,14 @@ interface SupervisorItem {
   isApproved: boolean;
   supervisorCode?: string;
   department?: string;
+  assignedWards?: string[];
   createdAt: string;
   approvedAt?: string;
+}
+
+interface Ward {
+  wardNumber: string;
+  wardName: string;
 }
 
 interface Analytics {
@@ -101,6 +107,15 @@ export default function ManagerDashboard() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [managerNotifications, setManagerNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
+
+  // Ward assignment modal state (shown before approving a supervisor)
+  const [approvalModal, setApprovalModal] = useState<{
+    sup: SupervisorItem;
+    selectedWards: string[];
+    department: string;
+  } | null>(null);
+  const [availableWards, setAvailableWards] = useState<Ward[]>([]);
+  const [wardsLoading, setWardsLoading] = useState(false);
 
   // Evidence-gated status modal state
   const [modalReport, setModalReport] = useState<{
@@ -209,6 +224,67 @@ export default function ManagerDashboard() {
   const handleSearchSupervisors = (e: React.FormEvent) => {
     e.preventDefault();
     fetchSupervisors(supervisorSearch.trim());
+  };
+
+  // Fetch ward list from the municipality API
+  const fetchWards = async () => {
+    setWardsLoading(true);
+    try {
+      const res = await fetch('/api/municipality/wards');
+      const data = await res.json();
+      if (data.success) {
+        setAvailableWards(data.wards || []);
+      }
+    } catch (e) {
+      console.error('Failed to fetch wards:', e);
+    } finally {
+      setWardsLoading(false);
+    }
+  };
+
+  // Open the approval modal — load wards first
+  const openApprovalModal = async (sup: SupervisorItem) => {
+    setApprovalModal({ sup, selectedWards: sup.assignedWards || [], department: sup.department || '' });
+    if (availableWards.length === 0) {
+      await fetchWards();
+    }
+  };
+
+  // Execute the actual approval with wards + department
+  const confirmApproveSupervisor = async () => {
+    if (!approvalModal) return;
+    const { sup, selectedWards, department } = approvalModal;
+    const supId = sup._id;
+
+    setManagerNotifications((prev) =>
+      prev.map((n) =>
+        n.type === 'supervisor_signup' && String(n.relatedUserId) === String(supId)
+          ? { ...n, isRead: true }
+          : n
+      )
+    );
+    setUnreadCount((prev) => Math.max(0, prev - 1));
+    setApprovalModal(null);
+
+    try {
+      const res = await fetch(`/api/manager/supervisors/${supId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'approve', assignedWards: selectedWards, department }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(data.message || 'Supervisor approved!', 'Supervisor Activated');
+        fetchSupervisors(supervisorSearch.trim());
+        fetchNotifications();
+      } else {
+        toast.error(data.error || 'Failed to approve supervisor');
+        fetchNotifications();
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Error approving supervisor');
+      fetchNotifications();
+    }
   };
 
   const handleApproveSupervisor = async (supId: string) => {
@@ -614,8 +690,18 @@ export default function ManagerDashboard() {
                               <p className="text-[11px] text-muted-foreground break-all">{sup.email}</p>
                               {sup.department && (
                                 <p className="text-[10px] text-primary font-medium truncate">
-                                  Department: {sup.department}
+                                  Dept: {sup.department}
                                 </p>
+                              )}
+                              {/* Show assigned wards if already set */}
+                              {sup.assignedWards && sup.assignedWards.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  {sup.assignedWards.map((w) => (
+                                    <span key={w} className="text-[9px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 font-medium">
+                                      {w}
+                                    </span>
+                                  ))}
+                                </div>
                               )}
                             </div>
 
@@ -628,18 +714,29 @@ export default function ManagerDashboard() {
                             {!sup.isApproved ? (
                               <Button
                                 size="sm"
-                                onClick={() => handleApproveSupervisor(sup._id)}
+                                onClick={() => openApprovalModal(sup)}
                                 className="text-xs h-7 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1 w-full sm:w-auto"
                               >
                                 <Check className="w-3 h-3" />
-                                <span>Approve & Activate</span>
+                                <span>Assign Ward & Approve</span>
                               </Button>
                             ) : (
                               <Button
                                 size="sm"
                                 variant="outline"
+                                onClick={() => openApprovalModal(sup)}
+                                className="text-xs h-7 px-2.5 text-blue-600 hover:bg-blue-500/10 border-blue-500/30 gap-1"
+                              >
+                                <MapPin className="w-3 h-3" />
+                                <span>Edit Wards</span>
+                              </Button>
+                            )}
+                            {sup.isApproved && (
+                              <Button
+                                size="sm"
+                                variant="outline"
                                 onClick={() => handleRevokeSupervisor(sup._id)}
-                                className="text-xs h-7 px-2.5 text-rose-600 hover:bg-rose-500/10 border-rose-500/30 gap-1 w-full sm:w-auto"
+                                className="text-xs h-7 px-2.5 text-rose-600 hover:bg-rose-500/10 border-rose-500/30 gap-1"
                               >
                                 <UserX className="w-3 h-3" />
                                 <span>Revoke</span>
@@ -951,7 +1048,7 @@ export default function ManagerDashboard() {
                             {report.reportedBy?.name || 'Citizen'}
                           </td>
 
-                          {/* Assigned Supervisor Dropdown */}
+                          {/* Assigned Supervisor Dropdown — ward-filtered */}
                           <td className="py-3.5 px-3 whitespace-nowrap min-w-[175px]" onClick={(e) => e.stopPropagation()}>
                             <Select
                               value={report.assignedTo?._id || ''}
@@ -964,11 +1061,36 @@ export default function ManagerDashboard() {
                               aria-label="Assign supervisor"
                             >
                               <option value="">Unassigned</option>
-                              {approvedSupervisors.map((sup) => (
-                                <option key={sup._id} value={sup._id}>
-                                  {sup.name} ({sup.supervisorCode || sup.department || 'Field'})
-                                </option>
-                              ))}
+                              {/* Ward-matched supervisors shown first */}
+                              {approvedSupervisors
+                                .filter((sup) =>
+                                  report.area &&
+                                  sup.assignedWards &&
+                                  sup.assignedWards.some((w) =>
+                                    w.toLowerCase().includes(report.area.toLowerCase()) ||
+                                    report.area.toLowerCase().includes(w.toLowerCase())
+                                  )
+                                )
+                                .map((sup) => (
+                                  <option key={sup._id} value={sup._id}>
+                                    ★ {sup.name} ({sup.department || 'Field'})
+                                  </option>
+                                ))}
+                              {/* Remaining supervisors (not ward-matched) */}
+                              {approvedSupervisors
+                                .filter((sup) =>
+                                  !report.area ||
+                                  !sup.assignedWards ||
+                                  !sup.assignedWards.some((w) =>
+                                    w.toLowerCase().includes(report.area.toLowerCase()) ||
+                                    report.area.toLowerCase().includes(w.toLowerCase())
+                                  )
+                                )
+                                .map((sup) => (
+                                  <option key={sup._id} value={sup._id}>
+                                    {sup.name} ({sup.department || 'Field'})
+                                  </option>
+                                ))}
                             </Select>
                           </td>
 
@@ -1231,6 +1353,119 @@ export default function ManagerDashboard() {
             setModalReport(null);
           }}
         />
+      )}
+
+      {/* ── Ward Assignment Modal ─────────────────────────────────── */}
+      {approvalModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-card rounded-2xl border border-border shadow-2xl w-full max-w-md overflow-hidden">
+            {/* Header */}
+            <div className="flex items-center justify-between gap-2 p-4 border-b border-border/60">
+              <div>
+                <h2 className="text-sm font-bold text-foreground">
+                  {approvalModal.sup.isApproved ? 'Edit Ward Assignment' : 'Assign Wards & Approve'}
+                </h2>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Supervisor: <span className="font-semibold text-foreground">{approvalModal.sup.name}</span>
+                  {approvalModal.sup.supervisorCode && (
+                    <span className="ml-1.5 font-mono text-amber-600 dark:text-amber-400">({approvalModal.sup.supervisorCode})</span>
+                  )}
+                </p>
+              </div>
+              <button
+                onClick={() => setApprovalModal(null)}
+                className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-4">
+              {/* Department Confirmation */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground">Department</label>
+                <select
+                  value={approvalModal.department}
+                  onChange={(e) => setApprovalModal({ ...approvalModal, department: e.target.value })}
+                  className="w-full h-9 px-3 rounded-lg border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                >
+                  {['Roads & Pavements', 'Water Supply & Drainage', 'Streetlights & Electrical', 'Waste & Sanitation', 'Parks & Grounds', 'General Maintenance'].map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Ward Multi-Select */}
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-primary" />
+                  Assigned Wards
+                  <span className="text-muted-foreground font-normal">(select one or more)</span>
+                </label>
+
+                {wardsLoading ? (
+                  <div className="flex items-center gap-2 py-4 justify-center text-xs text-muted-foreground">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Loading ward list...
+                  </div>
+                ) : availableWards.length === 0 ? (
+                  <div className="p-3 rounded-lg border border-dashed border-border text-xs text-muted-foreground text-center">
+                    No wards configured yet.{' '}
+                    <span className="text-primary font-medium">Ask admin to set up the municipality ward list.</span>
+                  </div>
+                ) : (
+                  <div className="max-h-52 overflow-y-auto grid grid-cols-2 gap-1.5 pr-1">
+                    {availableWards.map((ward) => {
+                      const label = `${ward.wardNumber} – ${ward.wardName}`;
+                      const isSelected = approvalModal.selectedWards.includes(ward.wardName);
+                      return (
+                        <button
+                          key={ward.wardNumber}
+                          type="button"
+                          onClick={() => {
+                            const next = isSelected
+                              ? approvalModal.selectedWards.filter((w) => w !== ward.wardName)
+                              : [...approvalModal.selectedWards, ward.wardName];
+                            setApprovalModal({ ...approvalModal, selectedWards: next });
+                          }}
+                          className={`text-left text-[11px] px-2.5 py-2 rounded-lg border transition-all font-medium ${isSelected
+                            ? 'bg-primary/10 border-primary text-primary'
+                            : 'bg-background border-border text-muted-foreground hover:border-primary/50 hover:text-foreground'
+                            }`}
+                        >
+                          {isSelected && <Check className="w-3 h-3 inline mr-1" />}
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {approvalModal.selectedWards.length > 0 && (
+                  <p className="text-[10px] text-primary font-medium">
+                    {approvalModal.selectedWards.length} ward{approvalModal.selectedWards.length > 1 ? 's' : ''} selected:{' '}
+                    {approvalModal.selectedWards.join(', ')}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-end gap-2 p-4 border-t border-border/60">
+              <Button variant="outline" size="sm" onClick={() => setApprovalModal(null)} className="text-xs h-8">
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={confirmApproveSupervisor}
+                className="text-xs h-8 bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
+              >
+                <Check className="w-3.5 h-3.5" />
+                {approvalModal.sup.isApproved ? 'Save Changes' : 'Approve & Activate'}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

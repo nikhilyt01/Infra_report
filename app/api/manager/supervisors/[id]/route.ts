@@ -41,6 +41,8 @@ export async function PUT(
     const { id } = await params;
     const body = await request.json();
     const action = body.action || 'approve'; // 'approve' or 'reject'
+    const assignedWards: string[] = body.assignedWards || [];
+    const department: string | undefined = body.department;
 
     const targetUser = await User.findById(id);
     if (!targetUser || targetUser.role !== 'supervisor') {
@@ -56,6 +58,13 @@ export async function PUT(
       targetUser.approvedAt = new Date();
       if (requester.municipalityId && !targetUser.municipalityId) {
         targetUser.municipalityId = requester.municipalityId;
+      }
+      // Assign wards and optionally correct department during approval
+      if (assignedWards.length > 0) {
+        targetUser.assignedWards = assignedWards;
+      }
+      if (department) {
+        targetUser.department = department;
       }
       await targetUser.save();
 

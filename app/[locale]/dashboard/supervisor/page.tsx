@@ -311,6 +311,17 @@ export default function SupervisorDashboardPage() {
                   ID: {user.supervisorCode}
                 </span>
               )}
+              {/* Show assigned wards — rendered if the backend includes the field */}
+              {(user as any).assignedWards && (user as any).assignedWards.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {((user as any).assignedWards as string[]).map((w: string) => (
+                    <span key={w} className="text-[10px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 font-medium flex items-center gap-1">
+                      <MapPin className="w-2.5 h-2.5" />
+                      {w}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight flex items-center gap-2">
