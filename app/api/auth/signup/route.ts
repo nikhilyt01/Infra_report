@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     await connectDB();
 
     const body = await request.json();
-    const { name, email, password, role, phone, managedAreas, department } = body;
+    const { name, email, password, role, phone, managedAreas, department, municipalityId } = body;
 
     // Validation
     if (!name || !email || !password) {
@@ -53,6 +53,7 @@ export async function POST(request: NextRequest) {
       department: role === 'supervisor' ? (department || 'General Maintenance') : undefined,
       supervisorCode,
       managedAreas: role === 'manager' ? managedAreas : [],
+      municipalityId: municipalityId || undefined,
     });
 
     // Generate JWT token for auto-login
@@ -87,7 +88,7 @@ export async function POST(request: NextRequest) {
     } else if (role === 'supervisor') {
       signupMessage = `Supervisor account created! Your Supervisor ID is ${supervisorCode}. Share this with your municipal manager for approval.`;
       // Dispatch notification to active managers/admins
-      notifySupervisorSignup(user._id, user.name, supervisorCode).catch((err) => {
+      notifySupervisorSignup(user._id, user.name, supervisorCode, user.municipalityId).catch((err) => {
         console.error('Failed to notify managers of supervisor signup:', err);
       });
     }

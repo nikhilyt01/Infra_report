@@ -42,6 +42,28 @@ export async function GET(request: NextRequest) {
 
     const query: any = { role: 'supervisor' };
 
+    // City / Municipality scoping for Managers:
+    // Managers should only see supervisors within their own municipality (or pending unassigned)
+    if (requester.role === 'manager' && requester.municipalityId) {
+      if (status === 'approved') {
+        query.municipalityId = requester.municipalityId;
+      } else if (status === 'pending') {
+        query.$or = [
+          { municipalityId: requester.municipalityId },
+          { municipalityId: { $exists: false } },
+          { municipalityId: null },
+          { municipalityId: '' },
+        ];
+      } else {
+        query.$or = [
+          { municipalityId: requester.municipalityId },
+          { municipalityId: { $exists: false }, isApproved: false },
+          { municipalityId: null, isApproved: false },
+          { municipalityId: '', isApproved: false },
+        ];
+      }
+    }
+
     if (status === 'pending') {
       query.isApproved = false;
     } else if (status === 'approved') {

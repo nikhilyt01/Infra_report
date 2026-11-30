@@ -5,6 +5,10 @@
  * (Install tsx first: npm install -D tsx)
  */
 
+import dotenv from 'dotenv';
+dotenv.config({ path: '.env.local' });
+dotenv.config();
+
 import connectDB from '../lib/mongodb';
 import Category from '../models/Category';
 import Municipality from '../models/Municipality';
@@ -73,6 +77,54 @@ const categories = [
 ];
 
 const sampleMunicipalities = [
+  {
+    name: 'Bilaspur Municipal Corporation',
+    code: 'BMC-CG',
+    state: 'Chhattisgarh',
+    country: 'India',
+    areas: [
+      'Tilak Nagar', 'Rajkishore Nagar', 'Torwa', 'Jarhabhata', 'Mangla',
+      'Sarkanda (North)', 'Sarkanda (South)', 'Dayalband', 'Kududand', 'Civil Lines',
+      'Nehru Nagar', 'Vidya Nagar', 'Gol Bazaar', 'Masanganj', 'Telipara',
+      'Tarbahar', 'Railway Colony', 'Sirgitti', 'Tifra', 'Koni',
+      'Ameri', 'Sakri', 'Mopka', 'Lingiyadih', 'Uslapur',
+      'Chakarbhatha', 'Magarpara', 'Tikrapara', 'Juna Bilaspur', 'Deorikhurd'
+    ],
+    wards: [
+      { wardNumber: 'W-01', wardName: 'Tilak Nagar' },
+      { wardNumber: 'W-02', wardName: 'Rajkishore Nagar' },
+      { wardNumber: 'W-03', wardName: 'Torwa' },
+      { wardNumber: 'W-04', wardName: 'Jarhabhata' },
+      { wardNumber: 'W-05', wardName: 'Mangla' },
+      { wardNumber: 'W-06', wardName: 'Sarkanda (North)' },
+      { wardNumber: 'W-07', wardName: 'Sarkanda (South)' },
+      { wardNumber: 'W-08', wardName: 'Dayalband' },
+      { wardNumber: 'W-09', wardName: 'Kududand' },
+      { wardNumber: 'W-10', wardName: 'Civil Lines' },
+      { wardNumber: 'W-11', wardName: 'Nehru Nagar' },
+      { wardNumber: 'W-12', wardName: 'Vidya Nagar' },
+      { wardNumber: 'W-13', wardName: 'Gol Bazaar' },
+      { wardNumber: 'W-14', wardName: 'Masanganj' },
+      { wardNumber: 'W-15', wardName: 'Telipara' },
+      { wardNumber: 'W-16', wardName: 'Tarbahar' },
+      { wardNumber: 'W-17', wardName: 'Railway Colony' },
+      { wardNumber: 'W-18', wardName: 'Sirgitti' },
+      { wardNumber: 'W-19', wardName: 'Tifra' },
+      { wardNumber: 'W-20', wardName: 'Koni' },
+      { wardNumber: 'W-21', wardName: 'Ameri' },
+      { wardNumber: 'W-22', wardName: 'Sakri' },
+      { wardNumber: 'W-23', wardName: 'Mopka' },
+      { wardNumber: 'W-24', wardName: 'Lingiyadih' },
+      { wardNumber: 'W-25', wardName: 'Uslapur' },
+      { wardNumber: 'W-26', wardName: 'Chakarbhatha' },
+      { wardNumber: 'W-27', wardName: 'Magarpara' },
+      { wardNumber: 'W-28', wardName: 'Tikrapara' },
+      { wardNumber: 'W-29', wardName: 'Juna Bilaspur' },
+      { wardNumber: 'W-30', wardName: 'Deorikhurd' },
+    ],
+    contactEmail: 'commissioner@bilaspurnagarnigam.gov.in',
+    contactPhone: '+91-7752-223344',
+  },
   {
     name: 'Bangalore Municipal Corporation',
     code: 'BMC',

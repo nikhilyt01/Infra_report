@@ -99,15 +99,27 @@ export async function notifyReportResolved(
 export async function notifySupervisorSignup(
   supervisorId: string | mongoose.Types.ObjectId,
   supervisorName: string,
-  supervisorCode: string
+  supervisorCode: string,
+  municipalityId?: string
 ) {
   try {
     await connectDB();
 
-    const managers = await User.find({
+    const managerQuery: any = {
       role: { $in: ['manager', 'admin'] },
       isActive: true,
-    }).select('_id email name');
+    };
+
+    if (municipalityId) {
+      managerQuery.$or = [
+        { municipalityId },
+        { role: 'admin' },
+        { municipalityId: { $exists: false } },
+        { municipalityId: null },
+      ];
+    }
+
+    const managers = await User.find(managerQuery).select('_id email name');
 
     if (!managers || managers.length === 0) return [];
 

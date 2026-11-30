@@ -116,6 +116,7 @@ export default function ManagerDashboard() {
   } | null>(null);
   const [availableWards, setAvailableWards] = useState<Ward[]>([]);
   const [wardsLoading, setWardsLoading] = useState(false);
+  const [municipalityName, setMunicipalityName] = useState<string>('');
 
   // Evidence-gated status modal state
   const [modalReport, setModalReport] = useState<{
@@ -130,6 +131,7 @@ export default function ManagerDashboard() {
     fetchDashboardData();
     fetchSupervisors();
     fetchNotifications();
+    fetchWards();
   }, [statusFilter, areaFilter]);
 
   const fetchNotifications = async () => {
@@ -234,6 +236,9 @@ export default function ManagerDashboard() {
       const data = await res.json();
       if (data.success) {
         setAvailableWards(data.wards || []);
+        if (data.municipalityName) {
+          setMunicipalityName(data.municipalityName);
+        }
       }
     } catch (e) {
       console.error('Failed to fetch wards:', e);
@@ -1365,10 +1370,15 @@ export default function ManagerDashboard() {
                 <h2 className="text-sm font-bold text-foreground">
                   {approvalModal.sup.isApproved ? 'Edit Ward Assignment' : 'Assign Wards & Approve'}
                 </h2>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Supervisor: <span className="font-semibold text-foreground">{approvalModal.sup.name}</span>
+                <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
+                  <span>Supervisor: <strong className="text-foreground">{approvalModal.sup.name}</strong></span>
                   {approvalModal.sup.supervisorCode && (
-                    <span className="ml-1.5 font-mono text-amber-600 dark:text-amber-400">({approvalModal.sup.supervisorCode})</span>
+                    <span className="font-mono text-amber-600 dark:text-amber-400">({approvalModal.sup.supervisorCode})</span>
+                  )}
+                  {municipalityName && (
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                      {municipalityName}
+                    </span>
                   )}
                 </p>
               </div>
