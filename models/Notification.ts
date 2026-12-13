@@ -6,7 +6,8 @@ export type NotificationType =
   | 'supervisor_signup' 
   | 'supervisor_approved'
   | 'report_assigned'
-  | 'urgent_escalation' 
+  | 'urgent_escalation'
+  | 'sla_breach'
   | 'general';
 
 export interface INotification {
@@ -41,6 +42,7 @@ const NotificationSchema = new Schema<INotification>(
         'supervisor_approved',
         'report_assigned',
         'urgent_escalation',
+        'sla_breach',
         'general',
       ],
       default: 'general',
@@ -96,6 +98,18 @@ const NotificationSchema = new Schema<INotification>(
 NotificationSchema.index({ recipient: 1, isRead: 1, createdAt: -1 });
 NotificationSchema.index({ recipient: 1, createdAt: -1 });
 NotificationSchema.index({ relatedUserId: 1, type: 1, isRead: 1 });
+NotificationSchema.index({ reportId: 1, type: 1, recipient: 1 });
+
+// Ensure Notification model always has the latest enum values across HMR
+if (models && models.Notification) {
+  const typeEnum: string[] = (models.Notification.schema?.path('type') as any)?.enumValues || [];
+  if (!typeEnum.includes('sla_breach')) {
+    delete (models as any).Notification;
+    if ((mongoose as any).connection?.models) {
+      delete (mongoose as any).connection.models.Notification;
+    }
+  }
+}
 
 const Notification: Model<INotification> = 
   models.Notification || mongoose.model<INotification>('Notification', NotificationSchema);

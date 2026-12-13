@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import connectDB from '@/lib/mongodb';
 import Notification from '@/models/Notification';
-import { getUserFromToken } from '@/lib/notifications';
+import User from '@/models/User';
+import { getUserFromToken, syncSlaBreachNotifications } from '@/lib/notifications';
 
 // GET /api/notifications - List notifications for authenticated user
 export async function GET(request: NextRequest) {
@@ -26,6 +27,12 @@ export async function GET(request: NextRequest) {
     }
 
     const userObjectId = new mongoose.Types.ObjectId(String(rawUserId));
+
+    // Automatically sync SLA breach alerts when a manager or admin checks notifications
+    const liveRequester = await User.findById(rawUserId).select('role').lean();
+    if (liveRequester && (liveRequester.role === 'manager' || liveRequester.role === 'admin')) {
+      await syncSlaBreachNotifications();
+    }
 
     const { searchParams } = new URL(request.url);
     const unreadOnly = searchParams.get('unreadOnly') === 'true';
@@ -94,6 +101,12 @@ export async function PATCH(request: NextRequest) {
     }
 
     const userObjectId = new mongoose.Types.ObjectId(String(rawUserId));
+
+    // Automatically sync SLA breach alerts when a manager or admin checks notifications
+    const liveRequester = await User.findById(rawUserId).select('role').lean();
+    if (liveRequester && (liveRequester.role === 'manager' || liveRequester.role === 'admin')) {
+      await syncSlaBreachNotifications();
+    }
     const recipientCondition = {
       $or: [{ recipient: userObjectId }, { recipient: String(rawUserId) }]
     };

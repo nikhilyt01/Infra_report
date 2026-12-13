@@ -5,6 +5,7 @@ import connectDB from '@/lib/mongodb';
 import Notification, { NotificationType } from '@/models/Notification';
 import Report from '@/models/Report';
 import User from '@/models/User';
+import { getReportSLA } from '@/lib/sla';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
 
@@ -335,6 +336,133 @@ export async function notifyUrgentEscalation({
   } catch (err) {
     console.error('Failed to notify urgent escalation:', err);
     return null;
+  }
+}
+
+let lastSlaSyncAt = 0;
+const SLA_SYNC_COOLDOWN_MS = 30_000;
+
+/**
+ * Scans open reports whose Citizen Charter SLA has breached and creates
+ * deduplicated 'sla_breach' notifications for scoped managers and admins.
+ */
+export async function syncSlaBreachNotifications(options: { force?: boolean } = {}) {
+  try {
+    const now = Date.now();
+    if (!options.force && now - lastSlaSyncAt < SLA_SYNC_COOLDOWN_MS) {
+      return { checked: 0, created: 0, skippedCooldown: true };
+    }
+    lastSlaSyncAt = now;
+
+    await connectDB();
+
+    // Shortest SLA in lib/sla.ts is 12h, so skip newer reports
+    const twelveHoursAgo = new Date(now - 12 * 60 * 60 * 1000);
+    const activeReports = await Report.find({
+      status: { $in: ['submitted', 'under_review', 'in_progress'] },
+      createdAt: { $lte: twelveHoursAgo },
+    })
+      .select('_id title category status area address municipalityId createdAt')
+      .lean();
+
+    const breached = activeReports
+      .map((rep) => ({
+        report: rep,
+        sla: getReportSLA(rep.category, rep.createdAt, rep.status),
+      }))
+      .filter((item) => item.sla.isBreached);
+
+    if (breached.length === 0) {
+      return { checked: activeReports.length, breached: 0, created: 0 };
+    }
+
+    const managers = await User.find({
+      role: { $in: ['manager', 'admin'] },
+      isActive: true,
+      $or: [{ role: 'admin' }, { isApproved: true }],
+    })
+      .select('_id role municipalityId managedAreas')
+      .lean();
+
+    if (managers.length === 0) {
+      return { checked: activeReports.length, breached: breached.length, created: 0 };
+    }
+
+    const breachedReportIds = breached.map((b) => new mongoose.Types.ObjectId(String(b.report._id)));
+    const existingNotifs = await Notification.find({
+      type: 'sla_breach',
+      reportId: { $in: breachedReportIds },
+    })
+      .select('recipient reportId')
+      .lean();
+
+    const existingKeys = new Set(
+      existingNotifs.map((n) => `${String(n.recipient)}:${String(n.reportId)}`)
+    );
+
+    const toInsert: any[] = [];
+
+    for (const { report, sla } of breached) {
+      const reportIdStr = String(report._id);
+      const reportObjectId = new mongoose.Types.ObjectId(reportIdStr);
+      const reportAreaLower = (report.area || '').trim().toLowerCase();
+      const locationLabel = report.area || report.address || 'Municipal Ward';
+
+      for (const mgr of managers) {
+        if (mgr.role === 'manager') {
+          if (
+            report.municipalityId &&
+            mgr.municipalityId &&
+            String(report.municipalityId) !== String(mgr.municipalityId)
+          ) {
+            continue;
+          }
+          if (
+            Array.isArray(mgr.managedAreas) &&
+            mgr.managedAreas.length > 0 &&
+            reportAreaLower &&
+            !mgr.managedAreas.some((a: string) => a.trim().toLowerCase() === reportAreaLower)
+          ) {
+            continue;
+          }
+        }
+
+        const key = `${String(mgr._id)}:${reportIdStr}`;
+        if (existingKeys.has(key)) continue;
+        existingKeys.add(key);
+
+        toInsert.push({
+          recipient: new mongoose.Types.ObjectId(String(mgr._id)),
+          type: 'sla_breach' as NotificationType,
+          title: `SLA Breached: ${report.title}`,
+          message: `${report.category} issue in ${locationLabel} exceeded its ${sla.slaHours}h Citizen Charter SLA (${sla.remainingFormatted}). Immediate escalation required.`,
+          link: `/reports/${reportIdStr}`,
+          reportId: reportObjectId,
+          isRead: false,
+          readAt: null,
+          metadata: {
+            slaHours: sla.slaHours,
+            overdueText: sla.remainingFormatted,
+            category: report.category,
+            area: report.area,
+            breachedAt: new Date(),
+          },
+        });
+      }
+    }
+
+    if (toInsert.length > 0) {
+      await Notification.insertMany(toInsert);
+    }
+
+    return {
+      checked: activeReports.length,
+      breached: breached.length,
+      created: toInsert.length,
+    };
+  } catch (err) {
+    console.error('Failed to sync SLA breach notifications:', err);
+    return { checked: 0, breached: 0, created: 0 };
   }
 }
 

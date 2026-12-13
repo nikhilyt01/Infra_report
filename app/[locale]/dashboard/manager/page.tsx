@@ -14,10 +14,11 @@ import { useToast } from '@/contexts/ToastContext';
 import IssueProgressBar from '@/components/IssueProgressBar';
 import StatusUpdateModal from '@/components/StatusUpdateModal';
 import SLABadge from '@/components/SLABadge';
+import { getReportSLA } from '@/lib/sla';
 import {
   BarChart3, Clock, TrendingUp, CheckCircle,
   RotateCcw, Filter, MapPin, User, ThumbsUp,
-  Check, ArrowUpRight, Loader2, ShieldCheck, AlertCircle,
+  Check, ArrowUpRight, Loader2, ShieldCheck, AlertCircle, AlertTriangle,
   Camera, Eye, Bell, Search, UserCheck, UserX, X,
   Wrench, Copy, Sparkles, UserPlus, Users, CheckCheck
 } from 'lucide-react';
@@ -433,11 +434,17 @@ export default function ManagerDashboard() {
     return supervisors.filter((s) => !s.isApproved);
   }, [supervisors]);
 
-  // General notifications: Auto-escalated tickets or urgent unassigned tickets
+  // General notifications: SLA breaches, auto-escalated tickets, or urgent unassigned tickets
   const generalAlerts = useMemo(() => {
+    const slaBreached = reports
+      .map((r) => ({
+        report: r,
+        sla: getReportSLA((r as any).category || (r.categoryId as any)?.name, r.createdAt, r.status),
+      }))
+      .filter((item) => item.sla.isBreached);
     const escalated = reports.filter((r) => (r.upvotes || 0) >= 2 || r.priority === 'urgent');
     const unapproved = reports.filter((r) => r.status === 'submitted' && !r.approvedBy);
-    return { escalated, unapproved };
+    return { slaBreached, escalated, unapproved };
   }, [reports]);
 
   const totalNotifications = unreadCount;
@@ -507,9 +514,11 @@ export default function ManagerDashboard() {
             </Button>
 
             <Button
-              onClick={() => {
+              onClick={async () => {
                 fetchDashboardData();
                 fetchSupervisors();
+                await fetch('/api/sla/check', { method: 'POST' }).catch(() => null);
+                fetchNotifications();
               }}
               variant="outline"
               size="sm"
@@ -592,9 +601,9 @@ export default function ManagerDashboard() {
                 >
                   <Sparkles className="w-3.5 h-3.5 shrink-0" />
                   <span>General Alerts</span>
-                  {generalAlerts.escalated.length > 0 && (
-                    <span className="ml-1 px-1.5 py-0.2 bg-amber-500 text-gray-950 rounded-full text-[10px]">
-                      {generalAlerts.escalated.length}
+                  {(generalAlerts.slaBreached.length + generalAlerts.escalated.length) > 0 && (
+                    <span className="ml-1 px-1.5 py-0.2 bg-rose-600 text-white rounded-full text-[10px]">
+                      {generalAlerts.slaBreached.length + generalAlerts.escalated.length}
                     </span>
                   )}
                 </button>
@@ -759,7 +768,7 @@ export default function ManagerDashboard() {
               {/* TAB 2: GENERAL NOTIFICATIONS & ALERTS */}
               {notificationTab === 'general' && (
                 <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
-                  {managerNotifications.length === 0 && generalAlerts.escalated.length === 0 ? (
+                  {managerNotifications.length === 0 && generalAlerts.slaBreached.length === 0 && generalAlerts.escalated.length === 0 ? (
                     <div className="py-8 text-center text-xs text-muted-foreground">
                       No notifications or urgent alerts right now.
                     </div>
@@ -769,21 +778,34 @@ export default function ManagerDashboard() {
                       {managerNotifications.map((n) => (
                         <div
                           key={n._id}
-                          className={`p-3 rounded-xl border flex items-center justify-between gap-2.5 text-xs transition-all ${!n.isRead
+                          className={`p-3 rounded-xl border flex items-center justify-between gap-2.5 text-xs transition-all ${
+                            n.type === 'sla_breach'
+                              ? 'border-rose-500/40 bg-rose-500/5'
+                              : !n.isRead
                               ? 'border-amber-500/40 bg-amber-500/5'
                               : 'border-border/80 bg-background/80'
-                            }`}
+                          }`}
                         >
                           <div className="space-y-0.5 flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/10 text-amber-600 border border-amber-500/20">
-                                {n.type === 'supervisor_signup' ? 'Approval' : 'Alert'}
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase border ${
+                                  n.type === 'sla_breach'
+                                    ? 'bg-rose-500/15 text-rose-600 border-rose-500/30'
+                                    : 'bg-amber-500/10 text-amber-600 border-amber-500/20'
+                                }`}
+                              >
+                                {n.type === 'sla_breach'
+                                  ? 'SLA Breach'
+                                  : n.type === 'supervisor_signup'
+                                  ? 'Approval'
+                                  : 'Alert'}
                               </span>
                               <span className="font-semibold text-foreground truncate max-w-[200px]">
                                 {n.title}
                               </span>
                               {!n.isRead && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${n.type === 'sla_breach' ? 'bg-rose-500' : 'bg-amber-500'}`} />
                               )}
                             </div>
                             <p className="text-[11px] text-muted-foreground truncate">{n.message}</p>
@@ -799,6 +821,41 @@ export default function ManagerDashboard() {
                                 <ArrowUpRight className="w-3 h-3" />
                               </Link>
                             )}
+                          </div>
+                        </div>
+                      ))}
+
+                      {/* Live SLA Breached Tickets */}
+                      {generalAlerts.slaBreached.map(({ report: rep, sla }) => (
+                        <div
+                          key={`sla-${rep._id}`}
+                          className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/5 flex items-center justify-between gap-2.5 text-xs"
+                        >
+                          <div className="space-y-0.5 flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-rose-600 text-white">
+                                SLA Breached
+                              </span>
+                              <span className="font-semibold text-foreground truncate max-w-[200px]">
+                                {rep.title}
+                              </span>
+                              <span className="text-[10px] font-semibold text-rose-600 shrink-0">
+                                ({sla.remainingFormatted})
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground truncate">
+                              {rep.area ? `${rep.area} • ` : ''}{rep.address}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Link
+                              href={`/${locale}/reports/${rep._id}`}
+                              className="text-rose-600 hover:underline text-xs font-semibold flex items-center gap-1"
+                            >
+                              <span>Inspect</span>
+                              <ArrowUpRight className="w-3 h-3" />
+                            </Link>
                           </div>
                         </div>
                       ))}
@@ -841,6 +898,35 @@ export default function ManagerDashboard() {
               )}
             </CardContent>
           </Card>
+        )}
+
+        {/* SLA Breach Alert Banner */}
+        {generalAlerts.slaBreached.length > 0 && (
+          <div className="p-3.5 sm:p-4 rounded-xl border-2 border-rose-500/40 bg-rose-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-rose-500/15 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-400">
+                  {generalAlerts.slaBreached.length} {generalAlerts.slaBreached.length === 1 ? 'Ticket Has' : 'Tickets Have'} Breached Citizen Charter SLA
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Immediate supervisor assignment or resolution required for overdue municipal work orders.
+                </p>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => {
+                setNotificationTab('general');
+                setShowNotificationsHub(true);
+              }}
+              className="text-xs h-8 bg-rose-600 hover:bg-rose-700 text-white font-semibold shrink-0 self-start sm:self-auto"
+            >
+              View SLA Alerts ({generalAlerts.slaBreached.length})
+            </Button>
+          </div>
         )}
 
         {/* Analytics Snapshot Grid */}

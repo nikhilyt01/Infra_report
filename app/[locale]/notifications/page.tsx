@@ -27,7 +27,7 @@ import {
 
 interface NotificationItem {
   _id: string;
-  type: 'report_resolved' | 'supervisor_signup' | 'supervisor_approved' | 'report_assigned' | 'urgent_escalation' | 'general';
+  type: 'report_resolved' | 'supervisor_signup' | 'supervisor_approved' | 'report_assigned' | 'urgent_escalation' | 'sla_breach' | 'general';
   title: string;
   message: string;
   link?: string;
@@ -282,7 +282,7 @@ export default function NotificationsPage() {
                           ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
                           : notif.type === 'report_assigned'
                           ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'
-                          : notif.type === 'urgent_escalation'
+                          : notif.type === 'urgent_escalation' || notif.type === 'sla_breach'
                           ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20'
                           : 'bg-primary/10 text-primary border border-primary/20'
                       }`}
@@ -293,7 +293,7 @@ export default function NotificationsPage() {
                         <UserCheck className="w-5 h-5" />
                       ) : notif.type === 'report_assigned' ? (
                         <ClipboardList className="w-5 h-5" />
-                      ) : notif.type === 'urgent_escalation' ? (
+                      ) : notif.type === 'urgent_escalation' || notif.type === 'sla_breach' ? (
                         <AlertTriangle className="w-5 h-5" />
                       ) : (
                         <Sparkles className="w-5 h-5" />
