@@ -5,6 +5,8 @@ import jwt from 'jsonwebtoken';
 import { notifySupervisorSignup } from '@/lib/notifications';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+const ALLOWED_SIGNUP_ROLES = ['user', 'supervisor', 'manager'] as const;
+type AllowedSignupRole = (typeof ALLOWED_SIGNUP_ROLES)[number];
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,8 +30,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Strict role allowlist: never allow client self-registration as admin
+    const normalizedRole = role ? String(role).trim().toLowerCase() : 'user';
+    if (!ALLOWED_SIGNUP_ROLES.includes(normalizedRole as AllowedSignupRole)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Self-registration for this role is not permitted. Only citizen, supervisor, or manager accounts can be registered.',
+        },
+        { status: 403 }
+      );
+    }
+    const assignedRole = normalizedRole as AllowedSignupRole;
+    const normalizedEmail = String(email).trim().toLowerCase();
+
     // Check if user already exists
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return NextResponse.json(
         { success: false, error: 'User with this email already exists' },
@@ -39,21 +55,22 @@ export async function POST(request: NextRequest) {
 
     // Generate unique Supervisor code if role is supervisor
     let supervisorCode: string | undefined = undefined;
-    if (role === 'supervisor') {
+    if (assignedRole === 'supervisor') {
       supervisorCode = `SUP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
     }
 
-    // Create user
+    // Create user (only whitelisted fields; managers & supervisors always start unapproved)
     const user = await User.create({
-      name,
-      email,
+      name: String(name).trim(),
+      email: normalizedEmail,
       password,
-      role: role || 'user',
-      phone,
-      department: role === 'supervisor' ? (department || 'General Maintenance') : undefined,
+      role: assignedRole,
+      phone: phone ? String(phone).trim() : undefined,
+      department: assignedRole === 'supervisor' ? (department || 'General Maintenance') : undefined,
       supervisorCode,
-      managedAreas: role === 'manager' ? managedAreas : [],
+      managedAreas: assignedRole === 'manager' && Array.isArray(managedAreas) ? managedAreas : [],
       municipalityId: municipalityId || undefined,
+      isApproved: assignedRole === 'user',
     });
 
     // Generate JWT token for auto-login
@@ -83,12 +100,12 @@ export async function POST(request: NextRequest) {
     };
 
     let signupMessage = 'Account created successfully!';
-    if (role === 'manager') {
+    if (assignedRole === 'manager') {
       signupMessage = 'Account created! Waiting for admin approval to access manager dashboard.';
-    } else if (role === 'supervisor') {
+    } else if (assignedRole === 'supervisor') {
       signupMessage = `Supervisor account created! Your Supervisor ID is ${supervisorCode}. Share this with your municipal manager for approval.`;
       // Dispatch notification to active managers/admins
-      notifySupervisorSignup(user._id, user.name, supervisorCode, user.municipalityId).catch((err) => {
+      notifySupervisorSignup(user._id, user.name, supervisorCode || '', user.municipalityId).catch((err) => {
         console.error('Failed to notify managers of supervisor signup:', err);
       });
     }

@@ -4,6 +4,11 @@ import Report from '@/models/Report';
 import User from '@/models/User';
 import ReportHistory, { ActionType } from '@/models/ReportHistory';
 import { validateStatusTransition } from '@/lib/reportLifecycle';
+import {
+  haversineDistanceMeters,
+  isValidCoordinates,
+  MAX_RESOLUTION_DISTANCE_METERS,
+} from '@/lib/geo';
 import { 
   notifyReportResolved, 
   notifyReportAssigned, 
@@ -211,6 +216,48 @@ export async function PATCH(
           { success: false, error: transitionValidation.error || 'Invalid status transition' },
           { status: transitionValidation.statusCode || 400 }
         );
+      }
+
+      // Server-side 500m GPS geofence verification when resolving a report
+      if (body.status === 'resolved') {
+        const coords = report.location?.coordinates;
+        const hasValidReportLocation =
+          Array.isArray(coords) &&
+          coords.length === 2 &&
+          isValidCoordinates(coords[1], coords[0]) &&
+          (coords[0] !== 0 || coords[1] !== 0);
+
+        if (hasValidReportLocation) {
+          const resolverLat = Number(body.resolverLocation?.lat);
+          const resolverLng = Number(body.resolverLocation?.lng);
+
+          if (!body.resolverLocation || !isValidCoordinates(resolverLat, resolverLng)) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'Live GPS coordinates are required on the server to verify proximity before resolving.',
+              },
+              { status: 400 }
+            );
+          }
+
+          const distanceMeters = haversineDistanceMeters(
+            resolverLat,
+            resolverLng,
+            coords[1],
+            coords[0]
+          );
+
+          if (distanceMeters > MAX_RESOLUTION_DISTANCE_METERS) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: `GPS verification failed: You are ${Math.round(distanceMeters)} m away from the reported site. You must be within ${MAX_RESOLUTION_DISTANCE_METERS} m to resolve this report.`,
+              },
+              { status: 403 }
+            );
+          }
+        }
       }
 
       let noteText = (body.note || body.reason || body.resolutionNote || '').trim();

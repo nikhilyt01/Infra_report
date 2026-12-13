@@ -7,6 +7,10 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/contexts/ToastContext';
+import {
+  haversineDistanceMeters,
+  MAX_RESOLUTION_DISTANCE_METERS,
+} from '@/lib/geo';
 
 export interface StatusUpdateModalProps {
   isOpen: boolean;
@@ -55,20 +59,6 @@ export default function StatusUpdateModal({
   const isReopening = isTerminal && ['in_progress', 'under_review', 'submitted'].includes(targetStatus);
 
   // ---------- GPS helpers ----------
-  function haversineMetres(
-    lat1: number, lng1: number,
-    lat2: number, lng2: number,
-  ): number {
-    const R = 6_371_000;
-    const toRad = (d: number) => (d * Math.PI) / 180;
-    const dLat = toRad(lat2 - lat1);
-    const dLng = toRad(lng2 - lng1);
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  }
-
   function getCurrentPosition(): Promise<GeolocationPosition> {
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) {
@@ -228,8 +218,10 @@ export default function StatusUpdateModal({
     setIsSubmitting(true);
 
     try {
-      // GPS gate for resolution
-      if (isResolving && reportLocation) {
+      // GPS gate for resolution (client pre-check + send coordinates for server verification)
+      let resolverLocation: { lat: number; lng: number; accuracy?: number } | undefined;
+
+      if (isResolving) {
         setUploadProgress('Verifying your GPS location…');
         let pos: GeolocationPosition;
         try {
@@ -245,21 +237,28 @@ export default function StatusUpdateModal({
           return;
         }
 
-        const [reportLng, reportLat] = reportLocation; // GeoJSON: [lng, lat]
-        const distance = haversineMetres(
-          pos.coords.latitude, pos.coords.longitude,
-          reportLat, reportLng,
-        );
+        resolverLocation = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+        };
 
-        const THRESHOLD_M = 500;
-        if (distance > THRESHOLD_M) {
-          toast.error(
-            `You are ${Math.round(distance)} m away from the reported site. You must be within ${THRESHOLD_M} m to resolve this report.`,
-            'Too Far From Site',
+        if (reportLocation && (reportLocation[0] !== 0 || reportLocation[1] !== 0)) {
+          const [reportLng, reportLat] = reportLocation; // GeoJSON: [lng, lat]
+          const distance = haversineDistanceMeters(
+            pos.coords.latitude, pos.coords.longitude,
+            reportLat, reportLng,
           );
-          setIsSubmitting(false);
-          setUploadProgress('');
-          return;
+
+          if (distance > MAX_RESOLUTION_DISTANCE_METERS) {
+            toast.error(
+              `You are ${Math.round(distance)} m away from the reported site. You must be within ${MAX_RESOLUTION_DISTANCE_METERS} m to resolve this report.`,
+              'Too Far From Site',
+            );
+            setIsSubmitting(false);
+            setUploadProgress('');
+            return;
+          }
         }
       }
 
@@ -290,6 +289,7 @@ export default function StatusUpdateModal({
         reason: isRejecting || isReopening ? noteText : undefined,
         resolutionNote: isResolving ? noteText : undefined,
         resolutionImages: isResolving ? resolutionImages : undefined,
+        resolverLocation: isResolving ? resolverLocation : undefined,
       };
 
       const response = await fetch(`/api/reports/${reportId}`, {

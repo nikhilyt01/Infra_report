@@ -1260,6 +1260,7 @@ export default function ReportDetailPage() {
           reportTitle={report.title}
           currentStatus={report.status}
           targetStatus={modalTargetStatus}
+          reportLocation={report.location?.coordinates}
           onSuccess={(updatedReport) => {
             setReport(updatedReport);
             setModalTargetStatus(null);
