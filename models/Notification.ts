@@ -1,9 +1,9 @@
 import mongoose, { Schema, Model, models } from 'mongoose';
 import User from './User';
 
-export type NotificationType = 
-  | 'report_resolved' 
-  | 'supervisor_signup' 
+export type NotificationType =
+  | 'report_resolved'
+  | 'supervisor_signup'
   | 'supervisor_approved'
   | 'report_assigned'
   | 'urgent_escalation'
@@ -111,7 +111,7 @@ if (models && models.Notification) {
   }
 }
 
-const Notification: Model<INotification> = 
+const Notification: Model<INotification> =
   models.Notification || mongoose.model<INotification>('Notification', NotificationSchema);
 
 export default Notification;
