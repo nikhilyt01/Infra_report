@@ -71,12 +71,26 @@
     "ctaSubtitle": "Join citizens and municipal teams working together to build transparent, accountable cities."
   },
   "Nav": {
+    "tagline": "Civic Infrastructure Platform",
     "home": "Home",
     "report": "Report",
+    "reportIssue": "Report Issue",
     "map": "Heat Map",
+    "allReports": "All Reports",
+    "nearby": "Find Nearby",
+    "notifications": "Notifications",
+    "myReports": "My Reports",
+    "workOrders": "My Work Orders",
+    "managerPortal": "Manager Portal",
+    "admin": "Admin",
     "ar": "AR View",
     "dashboard": "Dashboard",
-    "signIn": "Sign In"
+    "signIn": "Sign In",
+    "register": "Register",
+    "signOut": "Sign Out",
+    "signOutAccount": "Sign Out of Account",
+    "pending": "Pending",
+    "active": "Active"
   },
   "ReportForm": {
     "pageTitle": "Report Infrastructure Issue",

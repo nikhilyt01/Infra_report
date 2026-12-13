@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useState, useRef, useEffect } from 'react';
@@ -34,6 +35,7 @@ import { Button } from "@/components/ui/Button";
 import NotificationDropdown from "@/components/NotificationDropdown";
 
 export default function Navbar() {
+  const t = useTranslations('Nav');
   const params = useParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -129,18 +131,18 @@ export default function Navbar() {
           {/* Logo / Brand */}
           <Link 
             href={`/${locale}`} 
-            className="flex items-center gap-2.5 group shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 group shrink-0 min-w-0"
             aria-label="InfraReport Home"
           >
-            <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-200 shadow-xs shrink-0">
-              <Construction className="w-5 h-5" aria-hidden="true" />
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-200 shadow-xs shrink-0">
+              <Construction className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
             </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-base sm:text-lg text-foreground tracking-tight flex items-center gap-1.5 leading-tight whitespace-nowrap">
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-sm sm:text-lg text-foreground tracking-tight flex items-center gap-1.5 leading-tight whitespace-nowrap">
                 InfraReport
               </span>
               <span className="hidden xl:block text-[10px] text-muted-foreground font-medium whitespace-nowrap">
-                Civic Infrastructure Platform
+                {t('tagline')}
               </span>
             </div>
           </Link>
@@ -156,7 +158,7 @@ export default function Navbar() {
               }`}
             >
               <Home className="w-3.5 h-3.5 shrink-0" />
-              <span>Home</span>
+              <span>{t('home')}</span>
             </Link>
 
             <Link 
@@ -168,7 +170,7 @@ export default function Navbar() {
               }`}
             >
               <Map className="w-3.5 h-3.5 shrink-0" />
-              <span>Heat Map</span>
+              <span>{t('map')}</span>
             </Link>
 
             <Link 
@@ -180,7 +182,7 @@ export default function Navbar() {
               }`}
             >
               <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-              <span>All Reports</span>
+              <span>{t('allReports')}</span>
             </Link>
 
             <Link 
@@ -192,7 +194,7 @@ export default function Navbar() {
               }`}
             >
               <MapPin className="w-3.5 h-3.5 shrink-0" />
-              <span>Find Nearby</span>
+              <span>{t('nearby')}</span>
             </Link>
             
             {user && (
@@ -206,7 +208,7 @@ export default function Navbar() {
                   }`}
                 >
                   <FileText className="w-3.5 h-3.5 shrink-0" />
-                  <span>My Reports</span>
+                  <span>{t('myReports')}</span>
                 </Link>
 
                 {user.role === 'supervisor' && (
@@ -219,10 +221,10 @@ export default function Navbar() {
                     }`}
                   >
                     <ClipboardCheck className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                    <span>My Work Orders</span>
+                    <span>{t('workOrders')}</span>
                     {!user.isApproved && (
                       <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-semibold border border-amber-500/30">
-                        Pending
+                        {t('pending')}
                       </span>
                     )}
                   </Link>
@@ -238,7 +240,7 @@ export default function Navbar() {
                     }`}
                   >
                     <LayoutDashboard className="w-3.5 h-3.5 text-primary shrink-0" />
-                    <span>Manager Portal</span>
+                    <span>{t('managerPortal')}</span>
                   </Link>
                 )}
 
@@ -252,7 +254,7 @@ export default function Navbar() {
                     }`}
                   >
                     <Shield className="w-3.5 h-3.5 shrink-0" />
-                    <span>Admin</span>
+                    <span>{t('admin')}</span>
                   </Link>
                 )}
               </>
@@ -268,7 +270,7 @@ export default function Navbar() {
             >
               <Button size="sm" className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 shadow-xs whitespace-nowrap shrink-0">
                 <Plus className="w-3.5 h-3.5" />
-                <span>Report Issue</span>
+                <span>{t('reportIssue')}</span>
               </Button>
             </Link>
 
@@ -277,16 +279,16 @@ export default function Navbar() {
               <div className="flex items-center gap-2 pl-2 border-l border-border/80">
                 <Link 
                   href={`/${locale}/login`}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors whitespace-nowrap"
                 >
-                  Sign In
+                  {t('signIn')}
                 </Link>
                 <Link 
                   href={`/${locale}/signup`}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-secondary text-foreground hover:bg-secondary/80 transition-all border border-border/80"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-secondary text-foreground hover:bg-secondary/80 transition-all border border-border/80 whitespace-nowrap"
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  <span>Register</span>
+                  <span>{t('register')}</span>
                 </Link>
               </div>
             ) : (
@@ -425,11 +427,11 @@ export default function Navbar() {
                             <div className="w-6 h-6 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                               <ClipboardCheck className="w-3.5 h-3.5" />
                             </div>
-                            <span className="font-medium group-hover:text-primary transition-colors">My Work Orders</span>
+                            <span className="font-medium group-hover:text-primary transition-colors">{t('workOrders')}</span>
                           </div>
                           {!user.isApproved && (
                             <span className="text-[9px] px-1.5 py-0.2 bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-full font-bold">
-                              Pending
+                              {t('pending')}
                             </span>
                           )}
                         </Link>
@@ -444,7 +446,7 @@ export default function Navbar() {
                           <div className="w-6 h-6 rounded-md bg-primary/10 text-primary flex items-center justify-center">
                             <LayoutDashboard className="w-3.5 h-3.5" />
                           </div>
-                          <span className="font-medium group-hover:text-primary transition-colors">Manager Operations Portal</span>
+                          <span className="font-medium group-hover:text-primary transition-colors">{t('managerPortal')}</span>
                         </Link>
                       )}
 
@@ -457,7 +459,7 @@ export default function Navbar() {
                           <div className="w-6 h-6 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
                             <Shield className="w-3.5 h-3.5" />
                           </div>
-                          <span className="font-medium group-hover:text-primary transition-colors">Admin Governance Console</span>
+                          <span className="font-medium group-hover:text-primary transition-colors">{t('admin')}</span>
                         </Link>
                       )}
 
@@ -469,7 +471,7 @@ export default function Navbar() {
                         <div className="w-6 h-6 rounded-md bg-secondary text-muted-foreground flex items-center justify-center">
                           <FileText className="w-3.5 h-3.5" />
                         </div>
-                        <span className="font-medium group-hover:text-primary transition-colors">My Reports</span>
+                        <span className="font-medium group-hover:text-primary transition-colors">{t('myReports')}</span>
                       </Link>
                     </div>
 
@@ -481,7 +483,7 @@ export default function Navbar() {
                         className="w-full flex items-center justify-center gap-1.5 p-2 rounded-lg text-xs font-medium text-destructive hover:bg-destructive/10 transition-colors"
                       >
                         <LogOut className="w-3.5 h-3.5" />
-                        <span>Sign Out of Account</span>
+                        <span>{t('signOutAccount')}</span>
                       </button>
                     </div>
                   </div>
@@ -492,18 +494,25 @@ export default function Navbar() {
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="flex lg:hidden items-center gap-2">
-            {user && <NotificationDropdown />}
-            <Link href={user ? `/${locale}/reports/new` : `/${locale}/login?message=login_required&redirect=/${locale}/reports/new`}>
-              <Button size="sm" className="flex items-center gap-1 text-xs px-2.5 py-1">
-                <Plus className="w-3.5 h-3.5" />
-                <span>Report</span>
+          <div className="flex lg:hidden items-center gap-1.5 sm:gap-2 shrink-0">
+            {user && (
+              <div className="hidden sm:block">
+                <NotificationDropdown />
+              </div>
+            )}
+            <Link
+              href={user ? `/${locale}/reports/new` : `/${locale}/login?message=login_required&redirect=/${locale}/reports/new`}
+              className="shrink-0"
+            >
+              <Button size="sm" className="flex items-center gap-1 text-xs px-2.5 py-1.5 whitespace-nowrap shrink-0">
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span className="whitespace-nowrap">{t('report')}</span>
               </Button>
             </Link>
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-foreground hover:bg-secondary transition-colors"
+              className="p-2 rounded-lg text-foreground hover:bg-secondary transition-colors shrink-0"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -525,7 +534,7 @@ export default function Navbar() {
             }`}
           >
             <Home className="w-4 h-4" />
-            <span>Home</span>
+            <span>{t('home')}</span>
           </Link>
 
           <Link
@@ -538,7 +547,7 @@ export default function Navbar() {
             }`}
           >
             <Map className="w-4 h-4" />
-            <span>Heat Map</span>
+            <span>{t('map')}</span>
           </Link>
 
           <Link
@@ -551,7 +560,7 @@ export default function Navbar() {
             }`}
           >
             <FolderOpen className="w-4 h-4" />
-            <span>All Reports</span>
+            <span>{t('allReports')}</span>
           </Link>
 
           <Link
@@ -564,7 +573,7 @@ export default function Navbar() {
             }`}
           >
             <MapPin className="w-4 h-4" />
-            <span>Find Nearby</span>
+            <span>{t('nearby')}</span>
           </Link>
 
           {user && (
@@ -579,7 +588,7 @@ export default function Navbar() {
                 }`}
               >
                 <Bell className="w-4 h-4 text-primary" />
-                <span>Notifications</span>
+                <span>{t('notifications')}</span>
               </Link>
 
               <Link
@@ -592,7 +601,7 @@ export default function Navbar() {
                 }`}
               >
                 <FileText className="w-4 h-4" />
-                <span>My Reports</span>
+                <span>{t('myReports')}</span>
               </Link>
 
               {user.role === 'supervisor' && (
@@ -607,11 +616,11 @@ export default function Navbar() {
                 >
                   <div className="flex items-center gap-2.5">
                     <ClipboardCheck className="w-4 h-4 text-amber-500" />
-                    <span>My Work Orders</span>
+                    <span>{t('workOrders')}</span>
                   </div>
                   {!user.isApproved && (
                     <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-semibold border border-amber-500/30">
-                      Pending
+                      {t('pending')}
                     </span>
                   )}
                 </Link>
@@ -628,7 +637,7 @@ export default function Navbar() {
                   }`}
                 >
                   <LayoutDashboard className="w-4 h-4" />
-                  <span>Manager Portal</span>
+                  <span>{t('managerPortal')}</span>
                 </Link>
               )}
 
@@ -643,7 +652,7 @@ export default function Navbar() {
                   }`}
                 >
                   <Shield className="w-4 h-4" />
-                  <span>Admin</span>
+                  <span>{t('admin')}</span>
                 </Link>
               )}
             </>
@@ -657,36 +666,36 @@ export default function Navbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-2 text-sm font-medium text-foreground bg-secondary rounded-lg"
                 >
-                  Sign In
+                  {t('signIn')}
                 </Link>
                 <Link
                   href={`/${locale}/signup`}
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-2 text-sm font-medium text-primary-foreground bg-primary rounded-lg"
                 >
-                  Register
+                  {t('register')}
                 </Link>
               </>
             ) : (
               <div className="space-y-3 p-3 bg-secondary/50 rounded-xl border border-border/80">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shadow-xs ${
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shadow-xs shrink-0 ${
                       user.role === 'supervisor' ? 'bg-amber-500 text-gray-950 font-black' : 'bg-primary text-primary-foreground'
                     }`}>
                       {user.name?.[0]?.toUpperCase() || 'U'}
                     </div>
-                    <div>
-                      <p className="text-xs font-bold text-foreground">{user.name}</p>
-                      <p className="text-[11px] text-muted-foreground">{user.email}</p>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-foreground truncate">{user.name}</p>
+                      <p className="text-[11px] text-muted-foreground truncate">{user.email}</p>
                     </div>
                   </div>
-                  <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                  <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase shrink-0 ${
                     user.isApproved 
                       ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
                       : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30'
                   }`}>
-                    {user.isApproved ? 'Active' : 'Pending'}
+                    {user.isApproved ? t('active') : t('pending')}
                   </span>
                 </div>
 
@@ -733,7 +742,7 @@ export default function Navbar() {
                   className="w-full text-xs text-destructive hover:bg-destructive/10 border-destructive/30 justify-center gap-1.5"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out</span>
+                  <span>{t('signOut')}</span>
                 </Button>
               </div>
             )}
