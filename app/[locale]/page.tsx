@@ -34,8 +34,13 @@ export default function HomePage() {
     <div className="min-h-screen bg-background text-foreground flex flex-col overflow-x-hidden selection:bg-primary selection:text-primary-foreground">
       <Navbar />
 
+      {/* Floating Fixed Language Switcher (stays pinned while scrolling, right above Accessibility button) */}
+      <div className="fixed top-20 right-4 z-40">
+        <LanguageSwitcher />
+      </div>
+
       {/* Hero Section */}
-      <section className="relative pt-6 pb-14 sm:pt-12 sm:pb-24 overflow-hidden border-b border-border/60 bg-gradient-to-b from-blue-50/70 via-background to-background">
+      <section className="relative pt-16 pb-14 sm:pt-20 sm:pb-24 overflow-hidden border-b border-border/60 bg-gradient-to-b from-blue-50/70 via-background to-background">
         {/* Subtle decorative background grid */}
         <div
           aria-hidden="true"
@@ -43,11 +48,6 @@ export default function HomePage() {
         />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Language Switcher bar (in-flow on mobile so it never overlaps hero text) */}
-          <div className="flex justify-end mb-6 sm:mb-8">
-            <LanguageSwitcher />
-          </div>
-
           {/* Centered Hero Content */}
           <div className="max-w-3xl mx-auto text-center space-y-5 sm:space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-primary/10 border border-primary/20 text-primary">
