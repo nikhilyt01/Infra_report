@@ -14,6 +14,7 @@
 'use client';
 
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { useParams } from 'next/navigation';
 import { setOptions, importLibrary } from '@googlemaps/js-api-loader';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -238,6 +239,8 @@ const TILE_LAYERS = {
 type MapStyleKey = 'satellite' | 'street' | 'dark' | 'light' | 'outdoors' | 'navigation';
 
 export default function HeatMapView({ initialViewState }: HeatMapViewProps) {
+  const params = useParams();
+  const locale = (params?.locale as string) || 'en';
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
   // Google Maps refs
@@ -267,11 +270,12 @@ export default function HeatMapView({ initialViewState }: HeatMapViewProps) {
   const [layersOpen, setLayersOpen] = useState(true);
   const [legendOpen, setLegendOpen] = useState(true);
 
+  // Default center: Bilaspur, Chhattisgarh (covers Koni, Sarkanda, Civil Lines, Torwa, Tifra)
   const defaultCenter = {
-    lat: initialViewState?.latitude || 22.13130,
-    lng: initialViewState?.longitude || 77.12504,
+    lat: initialViewState?.latitude || 22.0920,
+    lng: initialViewState?.longitude || 82.1480,
   };
-  const defaultZoom = initialViewState?.zoom || 12;
+  const defaultZoom = initialViewState?.zoom || 13;
 
   const apiKey = (process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '').trim();
 
@@ -630,30 +634,38 @@ export default function HeatMapView({ initialViewState }: HeatMapViewProps) {
       const L = LModule.default;
       const circles: any[] = [];
 
+      const addHeatSpot = (lat: number, lng: number, scale = 1) => {
+        const stops = [
+          { radius: 950 * scale, color: '#2563eb', opacity: 0.16 },
+          { radius: 700 * scale, color: '#06b6d4', opacity: 0.2 },
+          { radius: 480 * scale, color: '#22c55e', opacity: 0.24 },
+          { radius: 280 * scale, color: '#facc15', opacity: 0.3 },
+          { radius: 140 * scale, color: '#ef4444', opacity: 0.38 },
+        ];
+        stops.forEach((s) => {
+          const c = L.circle([lat, lng], {
+            radius: s.radius,
+            color: s.color,
+            fillColor: s.color,
+            fillOpacity: s.opacity,
+            weight: 0,
+            interactive: false,
+          }).addTo(map);
+          circles.push(c);
+        });
+      };
+
       reports.forEach((report) => {
         const [lng, lat] = report.location.coordinates;
         if (lat && lng) {
-          const circle = L.circle([lat, lng], {
-            radius: 800,
-            color: '#ef4444',
-            fillColor: '#f97316',
-            fillOpacity: 0.35,
-            weight: 0
-          }).addTo(map);
-          circles.push(circle);
+          const scale = report.priority === 'urgent' ? 1.25 : report.priority === 'high' ? 1.1 : 0.9;
+          addHeatSpot(lat, lng, scale);
         }
       });
 
       heatmapData.forEach((item) => {
         if (item.lat && item.lng) {
-          const circle = L.circle([item.lat, item.lng], {
-            radius: 1200,
-            color: '#3b82f6',
-            fillColor: '#06b6d4',
-            fillOpacity: 0.25,
-            weight: 0
-          }).addTo(map);
-          circles.push(circle);
+          addHeatSpot(item.lat, item.lng, Math.min(1.4, 0.8 + item.totalCount * 0.15));
         }
       });
 
@@ -865,7 +877,7 @@ export default function HeatMapView({ initialViewState }: HeatMapViewProps) {
   };
 
   return (
-    <div className="w-full h-screen bg-slate-950 relative overflow-hidden select-none">
+    <div className="w-full h-full min-h-[500px] bg-slate-950 relative overflow-hidden select-none">
       {/* Map Canvas Container - always mounted in DOM */}
       <div
         ref={mapContainerRef}
@@ -1004,7 +1016,7 @@ export default function HeatMapView({ initialViewState }: HeatMapViewProps) {
                   📍 Center
                 </button>
                 <a
-                  href={`/en/reports/${selectedReport._id}`}
+                  href={`/${locale}/reports/${selectedReport._id}`}
                   className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-center rounded-lg font-medium text-xs transition-colors border border-slate-700 flex items-center justify-center"
                 >
                   View Details →

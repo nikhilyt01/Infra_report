@@ -53,6 +53,60 @@
   --info: #3b82f6;
 }
 
+/* WCAG AAA High Contrast Mode (Light Theme Compatible) */
+html.high-contrast {
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #0029b3;
+  --primary-foreground: #ffffff;
+  --secondary: #e5e7eb;
+  --secondary-foreground: #000000;
+  --muted: #e5e7eb;
+  --muted-foreground: #111827;
+  --accent: #fef08a;
+  --accent-foreground: #000000;
+  --destructive: #991b1b;
+  --destructive-foreground: #ffffff;
+  --border: #000000;
+  --input: #000000;
+  --ring: #000000;
+  --success: #14532d;
+  --warning: #78350f;
+  --info: #0029b3;
+}
+
+html.high-contrast body {
+  background-color: #ffffff;
+  color: #000000;
+}
+
+html.high-contrast .text-muted-foreground {
+  color: #111827 !important;
+}
+
+html.high-contrast [class*="border-border"],
+html.high-contrast input,
+html.high-contrast select,
+html.high-contrast textarea {
+  border-color: #000000 !important;
+  border-width: 1.5px;
+}
+
+html.high-contrast a:not([class*="bg-"]):not([class*="rounded-"]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+
+html.high-contrast *:focus-visible {
+  outline: 3px solid #eab308 !important;
+  outline-offset: 2px;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

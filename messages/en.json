@@ -7,13 +7,15 @@
     "getStarted": "Get Started",
     "signIn": "Sign In",
     "learnMore": "Learn More",
-    "cta": "Ready to Make a Difference?",
+    "exploreMap": "Explore Issue Map",
     "stats": {
       "reports": "Reports Submitted",
       "resolved": "Issues Resolved",
       "cities": "Cities Covered",
       "support": "24/7 Support"
     },
+    "featuresTitle": "Built for Real-World Municipal Governance",
+    "featuresSubtitle": "Everything required to report, verify, assign by ward, and resolve civic infrastructure.",
     "features": {
       "report": {
         "title": "Report Issues",
@@ -30,10 +32,19 @@
       "map": {
         "title": "Heat Maps",
         "description": "Visualize issue density and resolution rates across your city"
+      },
+      "gps": {
+        "title": "GPS-Locked Proof",
+        "description": "Live camera capture locks exact site coordinates — preventing fake reports and off-site closures"
+      },
+      "sla": {
+        "title": "Citizen Charter SLA",
+        "description": "Automated 12h–48h resolution countdowns with citizen sign-off and dispute protection"
       }
     },
     "howItWorks": {
       "title": "How It Works",
+      "subtitle": "A transparent, 3-step workflow connecting citizens directly with civic authorities.",
       "step1": {
         "title": "Report Issue",
         "description": "Take a photo and describe the problem"
@@ -47,7 +58,17 @@
         "description": "City officials track and fix the issue"
       }
     },
-    "cta": "Start Reporting Today"
+    "preview": {
+      "badge": "Live Civic Telemetry",
+      "ward": "Bilaspur • Ward 06 (Sarkanda)",
+      "ticketTitle": "Road surface & streetlight repair",
+      "sla": "SLA: 18h left",
+      "status": "In Progress",
+      "gps": "GPS Geofence Verified",
+      "signoff": "Citizen Sign-Off Loop"
+    },
+    "cta": "Start Reporting Today",
+    "ctaSubtitle": "Join citizens and municipal teams working together to build transparent, accountable cities."
   },
   "Nav": {
     "home": "Home",

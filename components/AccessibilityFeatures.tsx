@@ -179,12 +179,12 @@ export default function AccessibilityFeatures() {
 
       {/* Accessibility Panel */}
       {isOpen && (
-        <div className="fixed top-40 right-4 z-[9999] bg-white  p-6 rounded-lg shadow-2xl border-2 border-blue-500/30 w-80 space-y-4">
+        <div className="fixed top-40 right-4 z-[9999] bg-card text-foreground p-6 rounded-xl shadow-2xl border-2 border-primary/30 w-80 space-y-4">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Accessibility</h3>
+            <h3 className="text-lg font-bold text-foreground">Accessibility</h3>
             <button
               onClick={() => setIsOpen(false)}
-              className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+              className="p-1 hover:bg-secondary rounded text-foreground"
               aria-label="Close accessibility panel"
             >
               <X className="w-5 h-5" />
@@ -193,22 +193,22 @@ export default function AccessibilityFeatures() {
 
           {/* Font Size Controls */}
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-gray-700">
+            <label className="text-sm font-semibold text-foreground">
               Font Size
             </label>
             <div className="flex items-center gap-3">
               <button
                 onClick={decreaseFontSize}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white rounded border border-gray-300 dark:border-gray-600"
+                className="p-2 hover:bg-secondary rounded border border-border text-foreground disabled:opacity-40"
                 aria-label="Decrease font size"
                 disabled={fontSize <= 80}
               >
                 <ZoomOut className="w-5 h-5" />
               </button>
-              <span className="text-base font-semibold min-w-[60px] text-center">{fontSize}%</span>
+              <span className="text-base font-semibold min-w-[60px] text-center text-foreground">{fontSize}%</span>
               <button
                 onClick={increaseFontSize}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-white rounded border border-gray-300 dark:border-gray-600"
+                className="p-2 hover:bg-secondary rounded border border-border text-foreground disabled:opacity-40"
                 aria-label="Increase font size"
                 disabled={fontSize >= 200}
               >
@@ -219,14 +219,14 @@ export default function AccessibilityFeatures() {
 
           {/* High Contrast Toggle */}
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-gray-700">
+            <label className="text-sm font-semibold text-foreground">
               Display Mode
             </label>
             <button
               onClick={toggleHighContrast}
-              className={`w-full p-3 rounded-lg flex items-center gap-3 transition-all ${highContrast
-                ? 'bg-blue-600 text-white '
-                : 'bg-gray-100  hover:bg-blue-300 dark:hover:bg-blue-300'
+              className={`w-full p-3 rounded-lg flex items-center gap-3 transition-all border ${highContrast
+                ? 'bg-primary text-primary-foreground border-primary font-semibold'
+                : 'bg-secondary text-secondary-foreground border-border hover:bg-primary/10'
                 }`}
               aria-label="Toggle high contrast mode"
               aria-pressed={highContrast}
@@ -240,14 +240,14 @@ export default function AccessibilityFeatures() {
 
           {/* Screen Reader Toggle */}
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-gray-700">
+            <label className="text-sm font-semibold text-foreground">
               Audio Feedback
             </label>
             <button
               onClick={toggleScreenReader}
-              className={`w-full p-3 rounded-lg flex items-center gap-3 transition-all ${screenReader
-                ? 'bg-green-600 text-white shadow-lg animate-pulse'
-                : 'bg-gray-100  hover:bg-green-300 dark:hover:bg-green-300'
+              className={`w-full p-3 rounded-lg flex items-center gap-3 transition-all border ${screenReader
+                ? 'bg-emerald-600 text-white border-emerald-700 shadow-lg animate-pulse'
+                : 'bg-secondary text-secondary-foreground border-border hover:bg-emerald-500/10'
                 }`}
               aria-label="Toggle screen reader"
               aria-pressed={screenReader}
@@ -263,8 +263,8 @@ export default function AccessibilityFeatures() {
             </button>
           </div>
 
-          <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+          <div className="pt-4 border-t border-border">
+            <p className="text-xs text-muted-foreground">
               Use Tab key for keyboard navigation. Press Shift+? for shortcuts.
             </p>
           </div>
