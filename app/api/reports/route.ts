@@ -74,13 +74,23 @@ export async function GET(request: Request) {
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
+
+    const viewerId = callerUser?._id ? String(callerUser._id) : null;
+    const reportsWithUpvoteState = reports.map((doc) => {
+      const obj: any = doc.toObject();
+      const upvoted = viewerId
+        ? (obj.upvotedBy || []).map(String).includes(viewerId)
+        : false;
+      delete obj.upvotedBy;
+      return { ...obj, upvoted };
+    });
     
     const total = await Report.countDocuments(query);
     
     return NextResponse.json({
       success: true,
-      data: reports,
-      count: reports.length,
+      data: reportsWithUpvoteState,
+      count: reportsWithUpvoteState.length,
       total,
       page,
       pages: Math.ceil(total / limit),

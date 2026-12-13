@@ -28,6 +28,7 @@ interface Report {
   };
   createdAt: string;
   upvotes: number;
+  upvoted?: boolean;
   latestStatusNote?: string;
   resolutionImages?: string[];
   resolvedAt?: string;
@@ -55,15 +56,51 @@ export default function ReportsPage() {
   };
   // Track which rejected cards have their reason expanded
   const [expandedReasons, setExpandedReasons] = useState<Record<string, boolean>>({});
+  const [upvotingId, setUpvotingId] = useState<string | null>(null);
 
   const toggleReason = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setExpandedReasons((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const handleCardUpvote = async (report: Report, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!user) {
+      router.push(`/${locale}/login?redirect=/${locale}/reports`);
+      return;
+    }
+    if (['resolved', 'closed', 'rejected'].includes(report.status) || upvotingId === report._id) {
+      return;
+    }
+
+    setUpvotingId(report._id);
+    try {
+      const res = await fetch(`/api/reports/${report._id}/upvote`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        setReports((prev) =>
+          prev.map((r) =>
+            r._id === report._id
+              ? {
+                  ...r,
+                  upvotes: data.data?.upvotes ?? r.upvotes,
+                  upvoted: data.data?.upvoted ?? !r.upvoted,
+                  priority: data.data?.priority ?? r.priority,
+                }
+              : r
+          )
+        );
+      }
+    } catch (err) {
+      console.error('Error toggling upvote:', err);
+    } finally {
+      setUpvotingId(null);
+    }
+  };
+
   useEffect(() => {
     fetchReports();
-  }, [filters]);
+  }, [filters, user?._id]);
 
   const fetchReports = async () => {
     setLoading(true);
@@ -361,9 +398,29 @@ export default function ReportsPage() {
                           <Calendar className="w-3.5 h-3.5 shrink-0" />
                           {new Date(report.createdAt).toLocaleDateString()}
                         </span>
-                        <span className="flex items-center gap-1 font-medium text-foreground">
-                          <ThumbsUp className="w-3.5 h-3.5 text-primary" /> {report.upvotes || 0}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleCardUpvote(report, e)}
+                          disabled={upvotingId === report._id || ['resolved', 'closed', 'rejected'].includes(report.status)}
+                          title={report.upvoted ? 'You upvoted this report' : 'Upvote this report'}
+                          aria-pressed={Boolean(report.upvoted)}
+                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${
+                            report.upvoted
+                              ? 'bg-primary/10 text-primary border-primary/30'
+                              : 'bg-secondary/60 text-foreground border-border/70 hover:border-primary/40 hover:bg-primary/5'
+                          } ${
+                            ['resolved', 'closed', 'rejected'].includes(report.status)
+                              ? 'opacity-75 cursor-default'
+                              : 'cursor-pointer'
+                          }`}
+                        >
+                          <ThumbsUp
+                            className={`w-3.5 h-3.5 transition-colors ${
+                              report.upvoted ? 'fill-primary text-primary' : 'text-primary'
+                            }`}
+                          />
+                          <span>{report.upvotes || 0}</span>
+                        </button>
                       </div>
                     </div>
                   </CardContent>
