@@ -78,10 +78,10 @@ export default function AccessibilityFeatures() {
 
     const handleMouseOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      
+
       // Get text content from various elements
       let textToSpeak = '';
-      
+
       if (target.getAttribute('aria-label')) {
         textToSpeak = target.getAttribute('aria-label') || '';
       } else if (target.getAttribute('title')) {
@@ -113,7 +113,7 @@ export default function AccessibilityFeatures() {
     const handleFocus = (e: FocusEvent) => {
       const target = e.target as HTMLElement;
       let textToSpeak = '';
-      
+
       if (target.getAttribute('aria-label')) {
         textToSpeak = target.getAttribute('aria-label') || '';
       } else if (target.tagName === 'INPUT') {
@@ -168,7 +168,7 @@ export default function AccessibilityFeatures() {
       {/* Accessibility Toggle Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed top-24 right-4 z-[9999] w-12 h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all"
+        className="fixed top-32 right-4 z-[9999] w-12 h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all"
         aria-label="Toggle accessibility options"
         title="Accessibility Options"
       >
@@ -224,11 +224,10 @@ export default function AccessibilityFeatures() {
             </label>
             <button
               onClick={toggleHighContrast}
-              className={`w-full p-3 rounded-lg flex items-center gap-3 transition-all ${
-                highContrast 
-                  ? 'bg-blue-600 text-white ' 
-                  : 'bg-gray-100  hover:bg-blue-300 dark:hover:bg-blue-300'
-              }`}
+              className={`w-full p-3 rounded-lg flex items-center gap-3 transition-all ${highContrast
+                ? 'bg-blue-600 text-white '
+                : 'bg-gray-100  hover:bg-blue-300 dark:hover:bg-blue-300'
+                }`}
               aria-label="Toggle high contrast mode"
               aria-pressed={highContrast}
             >
@@ -246,11 +245,10 @@ export default function AccessibilityFeatures() {
             </label>
             <button
               onClick={toggleScreenReader}
-              className={`w-full p-3 rounded-lg flex items-center gap-3 transition-all ${
-                screenReader 
-                  ? 'bg-green-600 text-white shadow-lg animate-pulse' 
-                  : 'bg-gray-100  hover:bg-green-300 dark:hover:bg-green-300'
-              }`}
+              className={`w-full p-3 rounded-lg flex items-center gap-3 transition-all ${screenReader
+                ? 'bg-green-600 text-white shadow-lg animate-pulse'
+                : 'bg-gray-100  hover:bg-green-300 dark:hover:bg-green-300'
+                }`}
               aria-label="Toggle screen reader"
               aria-pressed={screenReader}
             >
