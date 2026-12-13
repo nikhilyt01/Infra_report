@@ -226,7 +226,7 @@ export default function ReportDetailPage() {
       if (data.success) {
         toast.success('Thank you! Issue marked as Closed & Verified.', 'Resolution Verified');
         setReport(data.data);
-        fetchReportHistory();
+        fetchHistory();
       } else {
         toast.error(data.error || 'Failed to close ticket');
       }
@@ -260,7 +260,7 @@ export default function ReportDetailPage() {
         setReport(data.data);
         setShowDisputeModal(false);
         setDisputeReason('');
-        fetchReportHistory();
+        fetchHistory();
       } else {
         toast.error(data.error || 'Failed to dispute resolution');
       }

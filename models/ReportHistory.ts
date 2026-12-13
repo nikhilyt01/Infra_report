@@ -10,6 +10,7 @@ export type ActionType =
   | 'comment_added'
   | 'images_added'
   | 'resolved'
+  | 'closed'
   | 'reopened';
 
 export interface IReportHistory {
@@ -85,6 +86,7 @@ const ReportHistorySchema = new Schema<IReportHistory>(
         'comment_added',
         'images_added',
         'resolved',
+        'closed',
         'reopened',
       ],
       required: [true, 'Action type is required'],

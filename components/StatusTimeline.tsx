@@ -60,6 +60,13 @@ const ACTION_CONFIG: Record<string, {
     icon: CheckCircle,
     label: 'Issue Resolved',
   },
+  closed: {
+    color: 'text-emerald-700 dark:text-emerald-300',
+    bgColor: 'bg-emerald-500/15',
+    borderColor: 'border-emerald-500/40',
+    icon: CheckCircle,
+    label: 'Citizen Verified & Closed',
+  },
   reopened: {
     color: 'text-amber-600 dark:text-amber-400',
     bgColor: 'bg-amber-500/10',
