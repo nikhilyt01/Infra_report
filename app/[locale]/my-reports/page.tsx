@@ -62,41 +62,41 @@ interface CityStats {
 }
 
 const statusConfig: Record<string, { label: string; badge: string; progressColor: string; icon: any }> = {
-  submitted: { 
-    label: 'Submitted', 
-    badge: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20', 
+  submitted: {
+    label: 'Submitted',
+    badge: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
     progressColor: 'bg-blue-500',
-    icon: FileText 
+    icon: FileText
   },
-  under_review: { 
-    label: 'Under Review', 
-    badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20', 
+  under_review: {
+    label: 'Under Review',
+    badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
     progressColor: 'bg-amber-500',
-    icon: Clock 
+    icon: Clock
   },
-  in_progress: { 
-    label: 'In Progress', 
-    badge: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20', 
+  in_progress: {
+    label: 'In Progress',
+    badge: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
     progressColor: 'bg-indigo-500',
-    icon: TrendingUp 
+    icon: TrendingUp
   },
-  resolved: { 
-    label: 'Resolved', 
-    badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20', 
+  resolved: {
+    label: 'Resolved',
+    badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
     progressColor: 'bg-emerald-500',
-    icon: CheckCircle 
+    icon: CheckCircle
   },
-  closed: { 
-    label: 'Closed', 
-    badge: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20', 
+  closed: {
+    label: 'Closed',
+    badge: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
     progressColor: 'bg-slate-500',
-    icon: XCircle 
+    icon: XCircle
   },
-  rejected: { 
-    label: 'Rejected', 
-    badge: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20', 
+  rejected: {
+    label: 'Rejected',
+    badge: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
     progressColor: 'bg-rose-500',
-    icon: AlertCircle 
+    icon: AlertCircle
   },
 };
 
@@ -130,18 +130,18 @@ export default function MyReportsPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      
+
       const reportsRes = await fetch(`/api/reports/my-reports?status=${activeTab}`);
       const reportsData = await reportsRes.json();
-      
+
       if (reportsData.success) {
         setMyReports(reportsData.reports);
         setCounts(reportsData.counts || {});
       }
-      
+
       const cityRes = await fetch('/api/reports/city-stats');
       const cityData = await cityRes.json();
-      
+
       if (cityData.success) {
         setCityStats(cityData);
       }
@@ -165,7 +165,7 @@ export default function MyReportsPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
-      
+
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-6 flex-1">
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
@@ -219,17 +219,15 @@ export default function MyReportsPage() {
                     <button
                       key={tab.key}
                       onClick={() => setActiveTab(tab.key as any)}
-                      className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                        isActive
+                      className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${isActive
                           ? 'bg-card text-foreground font-semibold shadow-xs border border-border/80'
                           : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
-                      }`}
+                        }`}
                     >
                       <span>{tab.label}</span>
                       {count > 0 && (
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                          isActive ? 'bg-primary text-primary-foreground font-bold' : 'bg-muted text-muted-foreground'
-                        }`}>
+                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${isActive ? 'bg-primary text-primary-foreground font-bold' : 'bg-muted text-muted-foreground'
+                          }`}>
                           {count}
                         </span>
                       )}
@@ -264,7 +262,7 @@ export default function MyReportsPage() {
                   {myReports.map((report) => {
                     const statusInfo = statusConfig[report.status] || statusConfig.submitted;
                     const StatusIcon = statusInfo.icon;
-                    
+
                     return (
                       <Card
                         key={report._id}
@@ -283,7 +281,7 @@ export default function MyReportsPage() {
                                 />
                               </div>
                             )}
-                            
+
                             {/* Card Content */}
                             <div className="flex-1 min-w-0 space-y-2">
                               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -301,11 +299,11 @@ export default function MyReportsPage() {
                                   </span>
                                 </div>
                               </div>
-                              
+
                               <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
                                 {report.description}
                               </p>
-                              
+
                               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground pt-1">
                                 <div className="flex items-center gap-1 truncate max-w-[200px]">
                                   <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
@@ -340,25 +338,48 @@ export default function MyReportsPage() {
                                 </div>
                               )}
 
-                              {/* Resolved badge with thumbnail */}
-                              {report.status === 'resolved' && (
-                                <div className="flex items-center gap-2">
+                              {/* Resolved / Closed Before & After Summary */}
+                              {['resolved', 'closed'].includes(report.status) && (
+                                <div className="flex flex-wrap items-center gap-2.5 pt-1">
                                   <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-500/20">
                                     <CheckCircleIcon className="w-3 h-3" />
-                                    Resolved
+                                    {report.status === 'closed' ? 'Verified & Closed' : 'Resolved'}
                                   </span>
-                                  {report.resolutionImages && report.resolutionImages.length > 0 && (
-                                    <div className="w-8 h-8 rounded-md overflow-hidden border border-emerald-500/30 shrink-0">
-                                      <img
-                                        src={report.resolutionImages[0]}
-                                        alt="After"
-                                        className="w-full h-full object-cover"
-                                      />
-                                    </div>
-                                  )}
+
+                                  <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                                    {report.images && report.images.length > 0 && (
+                                      <div className="flex items-center gap-1">
+                                        <span className="font-semibold text-rose-600">Before:</span>
+                                        <div className="w-8 h-8 rounded-md overflow-hidden border border-rose-500/30 shrink-0">
+                                          <img
+                                            src={report.images[0]}
+                                            alt="Before"
+                                            className="w-full h-full object-cover"
+                                          />
+                                        </div>
+                                      </div>
+                                    )}
+                                    <span className="text-muted-foreground/60">→</span>
+                                    {report.resolutionImages && report.resolutionImages.length > 0 ? (
+                                      <div className="flex items-center gap-1">
+                                        <span className="font-semibold text-emerald-600">After:</span>
+                                        <div className="w-8 h-8 rounded-md overflow-hidden border border-emerald-500/30 shrink-0">
+                                          <img
+                                            src={report.resolutionImages[0]}
+                                            alt="After"
+                                            className="w-full h-full object-cover"
+                                          />
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <span className="px-1.5 py-0.5 rounded bg-secondary text-[10px] text-muted-foreground border border-border/60">
+                                        No after photo recorded
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               )}
-                              
+
                               <div className="flex items-center justify-between pt-2 border-t border-border/60">
                                 <div className="flex items-center gap-1.5">
                                   <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-secondary text-muted-foreground border border-border/60 capitalize">
@@ -430,10 +451,10 @@ export default function MyReportsPage() {
                     {Object.entries(cityStats.statusBreakdown).map(([status, count]) => {
                       const config = statusConfig[status];
                       if (!config) return null;
-                      
+
                       const StatusIcon = config.icon;
                       const percentage = Math.round((count / Math.max(1, cityStats.totalCityIssues)) * 100);
-                      
+
                       return (
                         <div key={status} className="space-y-1.5">
                           <div className="flex items-center justify-between text-xs">

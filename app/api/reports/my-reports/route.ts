@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from 'next/server';
 import mongoose from 'mongoose';
 import connectDB from '@/lib/mongodb';
 import Report from '@/models/Report';
+import ReportHistory from '@/models/ReportHistory';
 import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
     }
     
     // Get user's reports
-    const reports = await Report.find(query)
+    const rawReports = await Report.find(query)
       .populate('reportedBy', 'name email')
       .populate('assignedTo', 'name email')
       .populate('approvedBy', 'name email')
@@ -64,6 +65,45 @@ export async function GET(request: NextRequest) {
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
+
+    // Backfill resolutionImages from ReportHistory for legacy resolved/closed reports
+    const missingResIds = rawReports
+      .filter(
+        (r) =>
+          ['resolved', 'closed'].includes(r.status) &&
+          (!Array.isArray(r.resolutionImages) || r.resolutionImages.length === 0)
+      )
+      .map((r) => String(r._id));
+
+    const historyImageMap = new Map<string, string[]>();
+    if (missingResIds.length > 0) {
+      const historyEntries = await ReportHistory.find({
+        reportId: { $in: missingResIds },
+        resolutionImages: { $exists: true, $ne: [] },
+        $or: [{ toStatus: 'resolved' }, { actionType: 'resolved' }],
+      })
+        .sort({ createdAt: -1 })
+        .select('reportId resolutionImages')
+        .lean();
+
+      for (const entry of historyEntries) {
+        const key = String(entry.reportId);
+        if (!historyImageMap.has(key) && Array.isArray(entry.resolutionImages) && entry.resolutionImages.length > 0) {
+          historyImageMap.set(key, entry.resolutionImages);
+        }
+      }
+    }
+
+    const reports = rawReports.map((doc) => {
+      const obj = doc.toObject();
+      if (!obj.resolutionImages || obj.resolutionImages.length === 0) {
+        const fallbackImages = historyImageMap.get(String(obj._id));
+        if (fallbackImages) {
+          obj.resolutionImages = fallbackImages;
+        }
+      }
+      return obj;
+    });
     
     const total = await Report.countDocuments(query);
     

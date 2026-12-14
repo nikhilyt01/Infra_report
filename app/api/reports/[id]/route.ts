@@ -81,6 +81,25 @@ export async function GET(
       }
     }
 
+    // Fallback: Backfill resolutionImages / resolutionNote from ReportHistory for legacy resolved/closed reports
+    if (
+      ['resolved', 'closed'].includes(reportObj.status) &&
+      (!Array.isArray(reportObj.resolutionImages) || reportObj.resolutionImages.length === 0)
+    ) {
+      const resolutionHistory = await ReportHistory.findOne({
+        reportId: id,
+        resolutionImages: { $exists: true, $ne: [] },
+        $or: [{ toStatus: 'resolved' }, { actionType: 'resolved' }],
+      }).sort({ createdAt: -1 });
+
+      if (resolutionHistory?.resolutionImages?.length) {
+        reportObj.resolutionImages = resolutionHistory.resolutionImages;
+        if (!reportObj.resolutionNote && resolutionHistory.note) {
+          reportObj.resolutionNote = resolutionHistory.note;
+        }
+      }
+    }
+
     return NextResponse.json({
       success: true,
       data: { ...reportObj, upvoted },

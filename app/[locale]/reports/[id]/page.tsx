@@ -403,6 +403,22 @@ export default function ReportDetailPage() {
     const statusColor = statusColors[report.status] || '#64748b';
     const priorityColor = priorityColors[report.priority] || '#64748b';
 
+    const historyAfterImages = history
+      .filter(
+        (h) =>
+          (h.toStatus === 'resolved' || h.actionType === 'resolved') &&
+          Array.isArray(h.resolutionImages) &&
+          h.resolutionImages.length > 0
+      )
+      .flatMap((h) => h.resolutionImages || []);
+
+    const beforeImages = report.images || [];
+    const afterImages =
+      report.resolutionImages && report.resolutionImages.length > 0
+        ? report.resolutionImages
+        : historyAfterImages;
+    const isResolvedOrClosed = ['resolved', 'closed'].includes(report.status) || afterImages.length > 0;
+
     const historyRows = history.map((h) => {
       const date = new Date(h.timestamp || h.createdAt || '').toLocaleString('en-IN', {
         day: '2-digit', month: 'short', year: 'numeric',
@@ -533,13 +549,32 @@ export default function ReportDetailPage() {
     <div class="desc">${report.resolutionNote}</div>
   </div>` : ''}
 
-  ${report.images && report.images.length > 0 ? `
+  ${isResolvedOrClosed ? `
   <div class="section">
-    <h2>Evidence Photos (${report.images.length})</h2>
-    <div class="images">
-      ${report.images.map((img: string) => `<img src="${img}" alt="Evidence" />`).join('')}
+    <h2>Before & After Comparison</h2>
+    <div class="grid2" style="margin-bottom:0;">
+      <div class="card">
+        <div class="label" style="color:#e11d48;margin-bottom:8px;">Before — Original Issue (${beforeImages.length})</div>
+        ${beforeImages.length > 0
+          ? `<div class="images" style="grid-template-columns:repeat(${Math.min(beforeImages.length, 2)}, 1fr);">${beforeImages.map((img: string) => `<img src="${img}" alt="Before Evidence" />`).join('')}</div>`
+          : `<div style="font-size:12px;color:#64748b;padding:12px 0;">No original issue photos attached.</div>`
+        }
+      </div>
+      <div class="card">
+        <div class="label" style="color:#059669;margin-bottom:8px;">After — Resolved (${afterImages.length})</div>
+        ${afterImages.length > 0
+          ? `<div class="images" style="grid-template-columns:repeat(${Math.min(afterImages.length, 2)}, 1fr);">${afterImages.map((img: string) => `<img src="${img}" alt="After Resolution" />`).join('')}</div>`
+          : `<div style="font-size:12px;color:#64748b;padding:12px 0;">No post-repair photo was recorded for this resolution.</div>`
+        }
+      </div>
     </div>
-  </div>` : ''}
+  </div>` : (beforeImages.length > 0 ? `
+  <div class="section">
+    <h2>Evidence Photos (${beforeImages.length})</h2>
+    <div class="images">
+      ${beforeImages.map((img: string) => `<img src="${img}" alt="Evidence" />`).join('')}
+    </div>
+  </div>` : '')}
 
   ${history.length > 0 ? `
   <div class="section">
@@ -1002,19 +1037,34 @@ export default function ReportDetailPage() {
               </CardContent>
             </Card>
 
-            {/* Before / After Comparison (only for resolved reports) */}
-            {report.status === 'resolved' && report.resolutionImages && report.resolutionImages.length > 0 && (
-              <Card className="border border-border/80 shadow-xs bg-card">
-                <CardContent className="p-5 sm:p-6">
-                  <BeforeAfterComparison
-                    beforeImages={report.images || []}
-                    afterImages={report.resolutionImages}
-                    resolvedAt={report.resolvedAt}
-                    resolutionNote={report.resolutionNote}
-                  />
-                </CardContent>
-              </Card>
-            )}
+            {/* Before / After Comparison (for resolved or closed reports) */}
+            {['resolved', 'closed'].includes(report.status) && (() => {
+              const historyAfter = history
+                .filter(
+                  (h) =>
+                    (h.toStatus === 'resolved' || h.actionType === 'resolved') &&
+                    Array.isArray(h.resolutionImages) &&
+                    h.resolutionImages.length > 0
+                )
+                .flatMap((h) => h.resolutionImages || []);
+              const effectiveAfterImages =
+                report.resolutionImages && report.resolutionImages.length > 0
+                  ? report.resolutionImages
+                  : historyAfter;
+
+              return (
+                <Card className="border border-border/80 shadow-xs bg-card">
+                  <CardContent className="p-5 sm:p-6">
+                    <BeforeAfterComparison
+                      beforeImages={report.images || []}
+                      afterImages={effectiveAfterImages}
+                      resolvedAt={report.resolvedAt}
+                      resolutionNote={report.resolutionNote}
+                    />
+                  </CardContent>
+                </Card>
+              );
+            })()}
 
             {/* Dynamic Timeline & Audit History */}
             <Card className="border border-border/80 shadow-xs bg-card">

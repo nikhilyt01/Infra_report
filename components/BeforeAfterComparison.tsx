@@ -20,7 +20,9 @@ export default function BeforeAfterComparison({
   const [lightboxImages, setLightboxImages] = useState<string[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
-  if (!afterImages || afterImages.length === 0) return null;
+  if ((!beforeImages || beforeImages.length === 0) && (!afterImages || afterImages.length === 0)) {
+    return null;
+  }
 
   const openLightbox = (images: string[], startIndex: number) => {
     setLightboxImages(images);
@@ -147,12 +149,29 @@ export default function BeforeAfterComparison({
             </>
           )}
 
-          <ImageGrid
-            images={afterImages}
-            label="After (Resolved)"
-            labelColor="text-emerald-600 dark:text-emerald-400"
-            icon={Camera}
-          />
+          {afterImages && afterImages.length > 0 ? (
+            <ImageGrid
+              images={afterImages}
+              label="After (Resolved)"
+              labelColor="text-emerald-600 dark:text-emerald-400"
+              icon={Camera}
+            />
+          ) : (
+            <div className="flex-1 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                <Camera className="w-3.5 h-3.5" />
+                <span>After (Resolved)</span>
+              </div>
+              <div className="rounded-lg border border-dashed border-border/80 bg-secondary/40 p-5 text-center space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  No post-repair photo available
+                </p>
+                <p className="text-[11px] text-muted-foreground/80">
+                  This ticket was resolved without attached after-repair photo evidence.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Resolution note */}
