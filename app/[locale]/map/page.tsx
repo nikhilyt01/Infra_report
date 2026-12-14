@@ -29,7 +29,7 @@ export default function MapPage() {
     try {
       const response = await fetch('/api/analytics/resolution-rate');
       const data = await response.json();
-      
+
       if (data.success && data.data.byArea) {
         setAreaStats(data.data.byArea);
       }
@@ -52,7 +52,7 @@ export default function MapPage() {
               Interactive geographic visualization of reported municipal issues and density heatmaps
             </p>
           </div>
-          
+
           <Button
             onClick={() => router.push(`/${locale}/nearby-issues`)}
             className="w-full sm:w-auto flex items-center gap-2 px-4 py-2.5 shadow-xs font-medium"
@@ -68,9 +68,9 @@ export default function MapPage() {
         </div>
 
         {/* Area Statistics Table & Breakdown */}
-        <div className="pt-2">
+        {/*<div className="pt-2">
           <AreaStatistics data={areaStats} />
-        </div>
+        </div>*/}
       </div>
     </div>
   );
